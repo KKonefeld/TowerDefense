@@ -1,0 +1,1479 @@
+{
+  "musketeer": [
+    {
+      "name": "Mus_Head_Face",
+      "file": "musketeer/Mus_Head_Face.glb",
+      "tris": 468,
+      "studs": [
+        1.2,
+        1.27,
+        1.21
+      ],
+      "materials": [
+        "M_Skin",
+        "M_DarkHair",
+        "M_EyeInk"
+      ],
+      "kb": 35.4,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 468,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Mus_Acc_Mustache",
+      "file": "musketeer/Mus_Acc_Mustache.glb",
+      "tris": 68,
+      "studs": [
+        0.88,
+        0.19,
+        0.14
+      ],
+      "materials": [
+        "M_DarkHair"
+      ],
+      "kb": 5.9,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 68,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Mus_Hand_Left",
+      "file": "musketeer/Mus_Hand_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.88,
+        0.88,
+        0.46
+      ],
+      "materials": [
+        "M_Skin"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftArm center (-0.435, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Hand_Right",
+      "file": "musketeer/Mus_Hand_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.88,
+        0.88,
+        0.46
+      ],
+      "materials": [
+        "M_Skin"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightArm center (+0.435, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Boot_Left",
+      "file": "musketeer/Mus_Boot_Left.glb",
+      "tris": 132,
+      "studs": [
+        0.99,
+        1.14,
+        1.33
+      ],
+      "materials": [
+        "M_Leather"
+      ],
+      "kb": 11.0,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 LeftLeg center (-0.144, 0, 0.28 m)"
+    },
+    {
+      "name": "Mus_Boot_Right",
+      "file": "musketeer/Mus_Boot_Right.glb",
+      "tris": 132,
+      "studs": [
+        0.99,
+        1.14,
+        1.33
+      ],
+      "materials": [
+        "M_Leather"
+      ],
+      "kb": 11.0,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 RightLeg center (+0.144, 0, 0.28 m)"
+    },
+    {
+      "name": "Mus_Weapon_Ramrod",
+      "file": "musketeer/Mus_Weapon_Ramrod.glb",
+      "tris": 64,
+      "studs": [
+        0.11,
+        3.25,
+        0.11
+      ],
+      "materials": [
+        "M_Steel"
+      ],
+      "kb": 5.2,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 64,
+      "origin": "Ramrod breech end"
+    },
+    {
+      "name": "Mus_Hat_Lv1_Kolpak",
+      "file": "musketeer/Mus_Hat_Lv1_Kolpak.glb",
+      "tris": 308,
+      "studs": [
+        1.49,
+        1.45,
+        0.68
+      ],
+      "materials": [
+        "M_DarkFur",
+        "M_DarkWood"
+      ],
+      "kb": 18.1,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 308,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Mus_Sleeve_Lv1_Left",
+      "file": "musketeer/Mus_Sleeve_Lv1_Left.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 7.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 LeftArm center"
+    },
+    {
+      "name": "Mus_Sleeve_Lv1_Right",
+      "file": "musketeer/Mus_Sleeve_Lv1_Right.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 7.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 RightArm center"
+    },
+    {
+      "name": "Mus_Breeches_Lv1_Left",
+      "file": "musketeer/Mus_Breeches_Lv1_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftLeg center"
+    },
+    {
+      "name": "Mus_Breeches_Lv1_Right",
+      "file": "musketeer/Mus_Breeches_Lv1_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightLeg center"
+    },
+    {
+      "name": "Mus_Bandolier_Lv1",
+      "file": "musketeer/Mus_Bandolier_Lv1.glb",
+      "tris": 1632,
+      "studs": [
+        1.92,
+        1.3,
+        2.0
+      ],
+      "materials": [
+        "M_Leather",
+        "M_Wood",
+        "M_RopeSash"
+      ],
+      "kb": 104.9,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 1632,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Coat_Lv1_LevyZupan",
+      "file": "musketeer/Mus_Coat_Lv1_LevyZupan.glb",
+      "tris": 416,
+      "studs": [
+        2.07,
+        1.07,
+        2.68
+      ],
+      "materials": [
+        "M_LevyBrickRed",
+        "M_RopeSash"
+      ],
+      "kb": 31.7,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 416,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Belt_Lv1_RopeSash",
+      "file": "musketeer/Mus_Belt_Lv1_RopeSash.glb",
+      "tris": 100,
+      "studs": [
+        2.1,
+        1.17,
+        0.81
+      ],
+      "materials": [
+        "M_RopeSash"
+      ],
+      "kb": 8.6,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 100,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Weapon_Lv1_Musket",
+      "file": "musketeer/Mus_Weapon_Lv1_Musket.glb",
+      "tris": 252,
+      "studs": [
+        0.28,
+        5.64,
+        0.85
+      ],
+      "materials": [
+        "M_Wood",
+        "M_Steel",
+        "M_RopeSash"
+      ],
+      "kb": 20.0,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 252,
+      "origin": "Trigger grip center (-Y barrel forward)"
+    },
+    {
+      "name": "Mus_Weapon_Lv1_ShootingFork",
+      "file": "musketeer/Mus_Weapon_Lv1_ShootingFork.glb",
+      "tris": 180,
+      "studs": [
+        0.55,
+        0.17,
+        4.15
+      ],
+      "materials": [
+        "M_Wood",
+        "M_DarkWood"
+      ],
+      "kb": 12.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 180,
+      "origin": "Bottom spike tip (z = 0)"
+    },
+    {
+      "name": "Mus_Hat_Lv2_Cavalier",
+      "file": "musketeer/Mus_Hat_Lv2_Cavalier.glb",
+      "tris": 624,
+      "studs": [
+        2.21,
+        2.63,
+        0.86
+      ],
+      "materials": [
+        "M_BlackFelt",
+        "M_FeatherWhite"
+      ],
+      "kb": 41.2,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 624,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Mus_Sleeve_Lv2_Left",
+      "file": "musketeer/Mus_Sleeve_Lv2_Left.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_PLCCrimson",
+        "M_Leather"
+      ],
+      "kb": 8.7,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 LeftArm center"
+    },
+    {
+      "name": "Mus_Sleeve_Lv2_Right",
+      "file": "musketeer/Mus_Sleeve_Lv2_Right.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_PLCCrimson",
+        "M_Leather"
+      ],
+      "kb": 8.7,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 RightArm center"
+    },
+    {
+      "name": "Mus_Breeches_Lv2_Left",
+      "file": "musketeer/Mus_Breeches_Lv2_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_PLCCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftLeg center"
+    },
+    {
+      "name": "Mus_Breeches_Lv2_Right",
+      "file": "musketeer/Mus_Breeches_Lv2_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_PLCCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightLeg center"
+    },
+    {
+      "name": "Mus_Bandolier_Lv2",
+      "file": "musketeer/Mus_Bandolier_Lv2.glb",
+      "tris": 1632,
+      "studs": [
+        1.94,
+        1.36,
+        2.0
+      ],
+      "materials": [
+        "M_Leather",
+        "M_Wood",
+        "M_Brass"
+      ],
+      "kb": 104.9,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 1632,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Coat_Lv2_CrimsonZupan",
+      "file": "musketeer/Mus_Coat_Lv2_CrimsonZupan.glb",
+      "tris": 196,
+      "studs": [
+        2.07,
+        1.07,
+        2.68
+      ],
+      "materials": [
+        "M_PLCCrimson"
+      ],
+      "kb": 14.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 196,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Coat_Lv2_BuffVest",
+      "file": "musketeer/Mus_Coat_Lv2_BuffVest.glb",
+      "tris": 220,
+      "studs": [
+        2.05,
+        1.11,
+        1.64
+      ],
+      "materials": [
+        "M_BuffLeather",
+        "M_Brass"
+      ],
+      "kb": 18.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 220,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Belt_Lv2_CrimsonSash",
+      "file": "musketeer/Mus_Belt_Lv2_CrimsonSash.glb",
+      "tris": 88,
+      "studs": [
+        2.14,
+        1.23,
+        0.85
+      ],
+      "materials": [
+        "M_PLCCrimson"
+      ],
+      "kb": 7.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Acc_Lv2_BrassHipFlask",
+      "file": "musketeer/Mus_Acc_Lv2_BrassHipFlask.glb",
+      "tris": 64,
+      "studs": [
+        0.34,
+        0.34,
+        0.54
+      ],
+      "materials": [
+        "M_Brass"
+      ],
+      "kb": 5.2,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 64,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Weapon_Lv2_Musket",
+      "file": "musketeer/Mus_Weapon_Lv2_Musket.glb",
+      "tris": 252,
+      "studs": [
+        0.28,
+        5.64,
+        0.85
+      ],
+      "materials": [
+        "M_Wood",
+        "M_Steel",
+        "M_Brass"
+      ],
+      "kb": 20.0,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 252,
+      "origin": "Trigger grip center (-Y barrel forward)"
+    },
+    {
+      "name": "Mus_Weapon_Lv2_ShootingFork",
+      "file": "musketeer/Mus_Weapon_Lv2_ShootingFork.glb",
+      "tris": 180,
+      "studs": [
+        0.55,
+        0.17,
+        4.15
+      ],
+      "materials": [
+        "M_Wood",
+        "M_Steel"
+      ],
+      "kb": 12.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 180,
+      "origin": "Bottom spike tip (z = 0)"
+    },
+    {
+      "name": "Mus_Hat_Lv3_RoyalCavalier",
+      "file": "musketeer/Mus_Hat_Lv3_RoyalCavalier.glb",
+      "tris": 684,
+      "studs": [
+        2.21,
+        2.63,
+        1.02
+      ],
+      "materials": [
+        "M_BlackFelt",
+        "M_GoldTrim",
+        "M_FeatherWhite",
+        "M_PLCCrimson"
+      ],
+      "kb": 47.6,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 684,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Mus_Sleeve_Lv3_Left",
+      "file": "musketeer/Mus_Sleeve_Lv3_Left.glb",
+      "tris": 132,
+      "studs": [
+        1.05,
+        1.05,
+        1.64
+      ],
+      "materials": [
+        "M_RoyalCrimson",
+        "M_Leather",
+        "M_GoldTrim"
+      ],
+      "kb": 12.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 LeftArm center"
+    },
+    {
+      "name": "Mus_Sleeve_Lv3_Right",
+      "file": "musketeer/Mus_Sleeve_Lv3_Right.glb",
+      "tris": 132,
+      "studs": [
+        1.05,
+        1.05,
+        1.64
+      ],
+      "materials": [
+        "M_RoyalCrimson",
+        "M_Leather",
+        "M_GoldTrim"
+      ],
+      "kb": 12.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 RightArm center"
+    },
+    {
+      "name": "Mus_Breeches_Lv3_Left",
+      "file": "musketeer/Mus_Breeches_Lv3_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_RoyalCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftLeg center"
+    },
+    {
+      "name": "Mus_Breeches_Lv3_Right",
+      "file": "musketeer/Mus_Breeches_Lv3_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_RoyalCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightLeg center"
+    },
+    {
+      "name": "Mus_Bandolier_Lv3",
+      "file": "musketeer/Mus_Bandolier_Lv3.glb",
+      "tris": 1632,
+      "studs": [
+        1.92,
+        1.3,
+        2.0
+      ],
+      "materials": [
+        "M_Leather",
+        "M_Wood",
+        "M_GoldTrim"
+      ],
+      "kb": 104.9,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 1632,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Coat_Lv3_RoyalZupan",
+      "file": "musketeer/Mus_Coat_Lv3_RoyalZupan.glb",
+      "tris": 888,
+      "studs": [
+        2.11,
+        1.11,
+        2.69
+      ],
+      "materials": [
+        "M_RoyalCrimson",
+        "M_GoldTrim"
+      ],
+      "kb": 66.7,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 888,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Armor_Lv3_SteelGorget",
+      "file": "musketeer/Mus_Armor_Lv3_SteelGorget.glb",
+      "tris": 136,
+      "studs": [
+        0.89,
+        1.18,
+        0.37
+      ],
+      "materials": [
+        "M_GoldTrim",
+        "M_Steel"
+      ],
+      "kb": 11.9,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 136,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Belt_Lv3_PasKontuszowy",
+      "file": "musketeer/Mus_Belt_Lv3_PasKontuszowy.glb",
+      "tris": 176,
+      "studs": [
+        2.19,
+        1.27,
+        0.96
+      ],
+      "materials": [
+        "M_GoldTrim",
+        "M_PLCCrimson"
+      ],
+      "kb": 15.2,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 176,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Acc_Lv3_GoldHipFlask",
+      "file": "musketeer/Mus_Acc_Lv3_GoldHipFlask.glb",
+      "tris": 64,
+      "studs": [
+        0.36,
+        0.36,
+        0.54
+      ],
+      "materials": [
+        "M_GoldTrim"
+      ],
+      "kb": 5.2,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 64,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Weapon_Lv3_Szabla",
+      "file": "musketeer/Mus_Weapon_Lv3_Szabla.glb",
+      "tris": 84,
+      "studs": [
+        0.18,
+        2.15,
+        1.23
+      ],
+      "materials": [
+        "M_Leather",
+        "M_GoldTrim"
+      ],
+      "kb": 8.1,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 84,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Mus_Weapon_Lv3_Musket",
+      "file": "musketeer/Mus_Weapon_Lv3_Musket.glb",
+      "tris": 252,
+      "studs": [
+        0.28,
+        5.64,
+        0.85
+      ],
+      "materials": [
+        "M_Wood",
+        "M_Steel",
+        "M_GoldTrim"
+      ],
+      "kb": 20.0,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 252,
+      "origin": "Trigger grip center (-Y barrel forward)"
+    },
+    {
+      "name": "Mus_Weapon_Lv3_ShootingFork",
+      "file": "musketeer/Mus_Weapon_Lv3_ShootingFork.glb",
+      "tris": 180,
+      "studs": [
+        0.55,
+        0.17,
+        4.15
+      ],
+      "materials": [
+        "M_Wood",
+        "M_Brass"
+      ],
+      "kb": 12.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 180,
+      "origin": "Bottom spike tip (z = 0)"
+    }
+  ],
+  "pikeman": [
+    {
+      "name": "Pik_Head_Face",
+      "file": "pikeman/Pik_Head_Face.glb",
+      "tris": 468,
+      "studs": [
+        1.2,
+        1.27,
+        1.21
+      ],
+      "materials": [
+        "M_Skin",
+        "M_DarkHair",
+        "M_EyeInk"
+      ],
+      "kb": 35.4,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 468,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Pik_Hand_Left",
+      "file": "pikeman/Pik_Hand_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.88,
+        0.88,
+        0.46
+      ],
+      "materials": [
+        "M_Skin"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftArm center"
+    },
+    {
+      "name": "Pik_Hand_Right",
+      "file": "pikeman/Pik_Hand_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.88,
+        0.88,
+        0.46
+      ],
+      "materials": [
+        "M_Skin"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightArm center"
+    },
+    {
+      "name": "Pik_Boot_Left",
+      "file": "pikeman/Pik_Boot_Left.glb",
+      "tris": 132,
+      "studs": [
+        0.99,
+        1.14,
+        1.33
+      ],
+      "materials": [
+        "M_Leather"
+      ],
+      "kb": 11.0,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 LeftLeg center"
+    },
+    {
+      "name": "Pik_Boot_Right",
+      "file": "pikeman/Pik_Boot_Right.glb",
+      "tris": 132,
+      "studs": [
+        0.99,
+        1.14,
+        1.33
+      ],
+      "materials": [
+        "M_Leather"
+      ],
+      "kb": 11.0,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 RightLeg center"
+    },
+    {
+      "name": "Pik_Helmet_Lv1_KettleHat",
+      "file": "pikeman/Pik_Helmet_Lv1_KettleHat.glb",
+      "tris": 448,
+      "studs": [
+        2.04,
+        2.04,
+        0.86
+      ],
+      "materials": [
+        "M_Steel"
+      ],
+      "kb": 28.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 448,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Pik_Sleeve_Lv1_Left",
+      "file": "pikeman/Pik_Sleeve_Lv1_Left.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 7.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 LeftArm center"
+    },
+    {
+      "name": "Pik_Sleeve_Lv1_Right",
+      "file": "pikeman/Pik_Sleeve_Lv1_Right.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 7.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 RightArm center"
+    },
+    {
+      "name": "Pik_Breeches_Lv1_Left",
+      "file": "pikeman/Pik_Breeches_Lv1_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftLeg center"
+    },
+    {
+      "name": "Pik_Breeches_Lv1_Right",
+      "file": "pikeman/Pik_Breeches_Lv1_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_LevyBrickRed"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightLeg center"
+    },
+    {
+      "name": "Pik_Coat_Lv1_LevyZupan",
+      "file": "pikeman/Pik_Coat_Lv1_LevyZupan.glb",
+      "tris": 448,
+      "studs": [
+        2.06,
+        1.06,
+        2.66
+      ],
+      "materials": [
+        "M_LevyBrickRed",
+        "M_RopeSash"
+      ],
+      "kb": 34.1,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 448,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Belt_Lv1_RopeSash",
+      "file": "pikeman/Pik_Belt_Lv1_RopeSash.glb",
+      "tris": 88,
+      "studs": [
+        2.1,
+        1.17,
+        0.82
+      ],
+      "materials": [
+        "M_RopeSash"
+      ],
+      "kb": 7.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Weapon_Lv1_Pike",
+      "file": "pikeman/Pik_Weapon_Lv1_Pike.glb",
+      "tris": 216,
+      "studs": [
+        0.38,
+        0.17,
+        8.14
+      ],
+      "materials": [
+        "M_Wood",
+        "M_Steel",
+        "M_RopeSash"
+      ],
+      "kb": 16.1,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 216,
+      "origin": "Bottom butt spike (z = 0)"
+    },
+    {
+      "name": "Pik_Helmet_Lv2_CabassetMorion",
+      "file": "pikeman/Pik_Helmet_Lv2_CabassetMorion.glb",
+      "tris": 752,
+      "studs": [
+        1.49,
+        2.0,
+        1.62
+      ],
+      "materials": [
+        "M_Steel",
+        "M_Brass",
+        "M_PLCCrimson",
+        "M_FeatherWhite"
+      ],
+      "kb": 51.9,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 752,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Pik_Sleeve_Lv2_Left",
+      "file": "pikeman/Pik_Sleeve_Lv2_Left.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_PLCCrimson",
+        "M_Leather"
+      ],
+      "kb": 8.7,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 LeftArm center"
+    },
+    {
+      "name": "Pik_Sleeve_Lv2_Right",
+      "file": "pikeman/Pik_Sleeve_Lv2_Right.glb",
+      "tris": 88,
+      "studs": [
+        1.02,
+        1.02,
+        1.64
+      ],
+      "materials": [
+        "M_PLCCrimson",
+        "M_Leather"
+      ],
+      "kb": 8.7,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 RightArm center"
+    },
+    {
+      "name": "Pik_Breeches_Lv2_Left",
+      "file": "pikeman/Pik_Breeches_Lv2_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_PLCCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftLeg center"
+    },
+    {
+      "name": "Pik_Breeches_Lv2_Right",
+      "file": "pikeman/Pik_Breeches_Lv2_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_PLCCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightLeg center"
+    },
+    {
+      "name": "Pik_Coat_Lv2_CrimsonZupan",
+      "file": "pikeman/Pik_Coat_Lv2_CrimsonZupan.glb",
+      "tris": 184,
+      "studs": [
+        1.98,
+        0.98,
+        2.16
+      ],
+      "materials": [
+        "M_PLCCrimson",
+        "M_Brass"
+      ],
+      "kb": 14.6,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 184,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Armor_Lv2_CuirassTassets",
+      "file": "pikeman/Pik_Armor_Lv2_CuirassTassets.glb",
+      "tris": 1032,
+      "studs": [
+        2.05,
+        1.32,
+        2.8
+      ],
+      "materials": [
+        "M_Steel",
+        "M_Leather",
+        "M_Brass"
+      ],
+      "kb": 78.2,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 1032,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Belt_Lv2_LeatherWaist",
+      "file": "pikeman/Pik_Belt_Lv2_LeatherWaist.glb",
+      "tris": 88,
+      "studs": [
+        2.11,
+        1.24,
+        0.26
+      ],
+      "materials": [
+        "M_Leather",
+        "M_Brass"
+      ],
+      "kb": 8.7,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 88,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Weapon_Lv2_Pike",
+      "file": "pikeman/Pik_Weapon_Lv2_Pike.glb",
+      "tris": 272,
+      "studs": [
+        0.38,
+        1.42,
+        8.14
+      ],
+      "materials": [
+        "M_Wood",
+        "M_Steel",
+        "M_Brass",
+        "M_PLCCrimson",
+        "M_FeatherWhite"
+      ],
+      "kb": 21.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 272,
+      "origin": "Bottom butt spike (z = 0)"
+    },
+    {
+      "name": "Pik_Helmet_Lv3_RoyalSzyszak",
+      "file": "pikeman/Pik_Helmet_Lv3_RoyalSzyszak.glb",
+      "tris": 768,
+      "studs": [
+        1.49,
+        2.0,
+        1.79
+      ],
+      "materials": [
+        "M_Steel",
+        "M_GoldTrim",
+        "M_PLCCrimson",
+        "M_FeatherWhite"
+      ],
+      "kb": 53.2,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 768,
+      "origin": "R6 Head center (0, 0, 1.29 m)"
+    },
+    {
+      "name": "Pik_Sleeve_Lv3_Left",
+      "file": "pikeman/Pik_Sleeve_Lv3_Left.glb",
+      "tris": 132,
+      "studs": [
+        1.05,
+        1.05,
+        1.64
+      ],
+      "materials": [
+        "M_RoyalCrimson",
+        "M_Leather",
+        "M_GoldTrim"
+      ],
+      "kb": 12.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 LeftArm center"
+    },
+    {
+      "name": "Pik_Sleeve_Lv3_Right",
+      "file": "pikeman/Pik_Sleeve_Lv3_Right.glb",
+      "tris": 132,
+      "studs": [
+        1.05,
+        1.05,
+        1.64
+      ],
+      "materials": [
+        "M_RoyalCrimson",
+        "M_Leather",
+        "M_GoldTrim"
+      ],
+      "kb": 12.8,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 132,
+      "origin": "R6 RightArm center"
+    },
+    {
+      "name": "Pik_Breeches_Lv3_Left",
+      "file": "pikeman/Pik_Breeches_Lv3_Left.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_RoyalCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 LeftLeg center"
+    },
+    {
+      "name": "Pik_Breeches_Lv3_Right",
+      "file": "pikeman/Pik_Breeches_Lv3_Right.glb",
+      "tris": 44,
+      "studs": [
+        0.93,
+        0.93,
+        0.79
+      ],
+      "materials": [
+        "M_RoyalCrimson"
+      ],
+      "kb": 4.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 44,
+      "origin": "R6 RightLeg center"
+    },
+    {
+      "name": "Pik_Coat_Lv3_RoyalZupan",
+      "file": "pikeman/Pik_Coat_Lv3_RoyalZupan.glb",
+      "tris": 272,
+      "studs": [
+        2.12,
+        1.12,
+        2.7
+      ],
+      "materials": [
+        "M_RoyalCrimson",
+        "M_GoldTrim"
+      ],
+      "kb": 21.1,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 272,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Armor_Lv3_Karacena",
+      "file": "pikeman/Pik_Armor_Lv3_Karacena.glb",
+      "tris": 1536,
+      "studs": [
+        1.84,
+        1.25,
+        1.76
+      ],
+      "materials": [
+        "M_Steel",
+        "M_Leather",
+        "M_GoldTrim"
+      ],
+      "kb": 114.9,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 1536,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Belt_Lv3_PasKontuszowy",
+      "file": "pikeman/Pik_Belt_Lv3_PasKontuszowy.glb",
+      "tris": 220,
+      "studs": [
+        2.19,
+        1.32,
+        1.04
+      ],
+      "materials": [
+        "M_GoldTrim",
+        "M_PLCCrimson"
+      ],
+      "kb": 18.5,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 220,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Weapon_Lv3_Szabla",
+      "file": "pikeman/Pik_Weapon_Lv3_Szabla.glb",
+      "tris": 128,
+      "studs": [
+        0.15,
+        2.25,
+        1.43
+      ],
+      "materials": [
+        "M_Leather",
+        "M_GoldTrim"
+      ],
+      "kb": 11.4,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 128,
+      "origin": "R6 Torso center (0, 0, 0.84 m)"
+    },
+    {
+      "name": "Pik_Weapon_Lv3_Partizan",
+      "file": "pikeman/Pik_Weapon_Lv3_Partizan.glb",
+      "tris": 316,
+      "studs": [
+        0.62,
+        0.33,
+        8.14
+      ],
+      "materials": [
+        "M_DarkWood",
+        "M_Steel",
+        "M_GoldTrim",
+        "M_PLCCrimson"
+      ],
+      "kb": 23.3,
+      "qa_pass": true,
+      "qa_errors": [],
+      "gltf_meshes": 1,
+      "gltf_tris": 316,
+      "origin": "Bottom butt spike (z = 0)"
+    }
+  ]
+}

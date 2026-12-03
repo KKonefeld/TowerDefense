@@ -36,6 +36,7 @@ export type UnitConfig = {
 	id: string,
 	displayName: string,
 	description: string,
+	thumbnail: string?,
 	factionId: string,
 	cost: number,
 	size: Vec3,
@@ -102,12 +103,20 @@ export type MapWaves = {
 
 export type BuildNode = { id: string, position: Vec3, size: Vec3? }
 
+export type WaypointBranch = { weight: number, waypoints: { Vec3 } }
+
+export type WaterZone = { x: number, z: number, width: number, depth: number }
+
+export type MapBounds = { minX: number, maxX: number, minZ: number, maxZ: number }
+
 export type MapConfig = {
 	id: string,
 	displayName: string,
 	waypoints: { Vec3 },
-	branches: { { waypoints: { Vec3 }, weight: number } }?,
+	branches: { WaypointBranch }?,
 	buildNodes: { BuildNode },
+	waterZones: { WaterZone }?,
+	bounds: MapBounds?,
 	startLives: number,
 	groundColor: ColorRGB,
 	pathColor: ColorRGB,
@@ -121,11 +130,23 @@ export type BalanceConfig = {
 	rewardAttribution: "lastHit",
 	defaultSellRefundRatio: number,
 	defaultUpgradeCostFactor: number,
+	defaultDifficultyId: string,
+	summonCost: number,
+	summonRarityWeights: { [string]: number },
+	summonDuplicateRefundRatio: number,
+	placementFootprintRadius: number,
+	pathExclusionMargin: number,
+	mapPlayableMargin: number,
 	intermissionDuration: number,
 	speedMultiplierTiers: { number },
+	toggleSpeedCooldown: number,
+	gameStateThrottleInterval: number,
 	simTickHz: number,
 	simMaxCatchupTicks: number,
 	maxEnemiesAlive: number,
+	maxPlayers: number,
+	maxUnitsPerPlayer: number,
+	voteMajorityRatio: number,
 }
 
 export type FactionConfig = {
@@ -136,6 +157,11 @@ export type FactionConfig = {
 	playable: boolean,
 }
 
-export type Skin = { unitId: string, displayName: string, color: ColorRGB, size: Vec3 }
+export type SkinConfig = {
+	unitId: string,
+	displayName: string,
+	color: ColorRGB,
+	size: Vec3,
+}
 
 return {}

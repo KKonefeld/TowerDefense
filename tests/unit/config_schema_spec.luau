@@ -322,6 +322,27 @@ Harness.describe("Config.validateAll", function()
 				fragment = "speedMultiplierTiers",
 			},
 			{
+				name = "maxPlayers zero",
+				mutate = function(configs)
+					configs.balance.maxPlayers = 0
+				end,
+				fragment = "maxPlayers",
+			},
+			{
+				name = "maxUnitsPerPlayer zero",
+				mutate = function(configs)
+					configs.balance.maxUnitsPerPlayer = 0
+				end,
+				fragment = "maxUnitsPerPlayer",
+			},
+			{
+				name = "voteMajorityRatio out of range",
+				mutate = function(configs)
+					configs.balance.voteMajorityRatio = 1
+				end,
+				fragment = "voteMajorityRatio",
+			},
+			{
 				name = "faction playable non-boolean",
 				mutate = function(configs)
 					configs.factions.plc.playable = "yes"

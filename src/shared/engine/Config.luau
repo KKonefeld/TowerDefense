@@ -143,6 +143,9 @@ local function validateUnit(unitId, unit, ctx, errors)
 	if not isString(unit.description) then
 		table.insert(errors, path .. ".description must be a string")
 	end
+	if unit.thumbnail ~= nil and not isNonEmptyString(unit.thumbnail) then
+		table.insert(errors, path .. ".thumbnail must be a non-empty string when present")
+	end
 	if not isNonEmptyString(unit.factionId) or not isTable(ctx.factions) or ctx.factions[unit.factionId] == nil then
 		table.insert(errors, path .. ".factionId must reference an existing faction ('" .. tostring(unit.factionId) .. "')")
 	end
@@ -512,6 +515,18 @@ local function validateMap(mapId, map, ctx, errors)
 			table.insert(errors, path .. ".factionRestriction must reference an existing faction ('" .. tostring(map.factionRestriction) .. "')")
 		end
 	end
+	if map.waterZones ~= nil then
+		if not isTable(map.waterZones) then
+			table.insert(errors, path .. ".waterZones must be a table when present")
+		else
+			for index, zone in ipairs(map.waterZones) do
+				local zonePath = path .. ".waterZones[" .. tostring(index) .. "]"
+				if not isTable(zone) or not isNumber(zone.x) or not isNumber(zone.z) or not isNumber(zone.width) or not isNumber(zone.depth) then
+					table.insert(errors, zonePath .. " must define numeric x, z, width, depth")
+				end
+			end
+		end
+	end
 end
 
 local function validateBalance(balance, errors)
@@ -560,6 +575,15 @@ local function validateBalance(balance, errors)
 	end
 	if not isInteger(balance.maxEnemiesAlive) or balance.maxEnemiesAlive < 1 then
 		table.insert(errors, path .. ".maxEnemiesAlive must be an integer >= 1")
+	end
+	if not isInteger(balance.maxPlayers) or balance.maxPlayers < 1 then
+		table.insert(errors, path .. ".maxPlayers must be an integer >= 1")
+	end
+	if not isInteger(balance.maxUnitsPerPlayer) or balance.maxUnitsPerPlayer < 1 then
+		table.insert(errors, path .. ".maxUnitsPerPlayer must be an integer >= 1")
+	end
+	if not isNumber(balance.voteMajorityRatio) or balance.voteMajorityRatio < 0 or balance.voteMajorityRatio >= 1 then
+		table.insert(errors, path .. ".voteMajorityRatio must be a number in [0, 1)")
 	end
 end
 

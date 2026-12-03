@@ -6,7 +6,7 @@
 local Enemies = {
 	raider = {
 		id = "raider",
-		displayName = "Raider",
+		displayName = "Reiter Musketman",
 		maxHp = 60,
 		speed = 6,
 		reward = 10,
@@ -29,9 +29,34 @@ local Enemies = {
 		},
 	},
 
+	cossack_raider = {
+		id = "cossack_raider",
+		displayName = "Steppe Raider",
+		maxHp = 35,
+		speed = 11,
+		reward = 12,
+		damage = 1,
+		size = { x = 1.5, y = 2, z = 1.5 },
+		color = { r = 0.2, g = 0.45, b = 0.6 },
+	},
+
+	swedish_pikeman = {
+		id = "swedish_pikeman",
+		displayName = "Swedish Pikeman",
+		maxHp = 180,
+		speed = 4.5,
+		reward = 22,
+		damage = 2,
+		size = { x = 2, y = 2.5, z = 2 },
+		color = { r = 0.55, g = 0.5, b = 0.2 },
+		abilities = {
+			{ kind = "armor", flatReduction = 3 },
+		},
+	},
+
 	heavy = {
 		id = "heavy",
-		displayName = "Heavy",
+		displayName = "Armored Cuirassier",
 		maxHp = 400,
 		speed = 3.5,
 		reward = 30,
@@ -45,7 +70,7 @@ local Enemies = {
 
 	boss = {
 		id = "boss",
-		displayName = "Boss",
+		displayName = "Field Commander",
 		maxHp = 3000,
 		speed = 3,
 		reward = 150,

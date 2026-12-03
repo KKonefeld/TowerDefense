@@ -1,19 +1,12 @@
 --[[
 	EnemyService.luau — server-owned enemy registry + movement (server).
-	Each enemy is an anchored Part with attributes `enemyId` (config id) and
-	`hpPercent`. hpPercent is written ONLY when its value changes (never per
-	tick); path progress stays server-internal.
-	Movement follows waypoints at speed * difficulty.multiplier * endless
-	growth * speedBoost, with exact stops at each waypoint and leftover dt
-	carried into the next segment. Stun freezes movement; slow multiplies it.
-	Enemy abilities: armor flatReduction (consumed by Combat), regen per
-	tick, speedBoost at spawn.
-	Leak at the final waypoint fires exactly once → LivesChanged (via
-	GameLoop). Death → reward credited exactly once (last-hit attribution,
-	via Combat/EconomyService). Both paths clean up the Part immediately.
+	Clones authentic R15+Blender rigs from ReplicatedStorage.EnemyModels when
+	present (falling back cleanly to anchored Parts in headless Lune tests).
+	Supports multi-branch map waypoints (Kluszyn 1610 twin lanes), slows, stuns,
+	armor, regen, smooth orientation along road direction, and hpPercent/status
+	attributes consumed by client overhead health bars & VFX.
 ]]
 
--- Dual-environment require: Roblox (ModuleScript tree) vs Lune (file paths).
 local function requirePath(relative)
 	if script ~= nil then
 		local node
@@ -41,6 +34,8 @@ local WaveMath = requirePath("shared/engine/WaveMath")
 local AbilityEffects = requirePath("shared/engine/AbilityEffects")
 
 local EnemyService = {}
+
+local ROAD_TOP_OFFSET = 0.14
 
 local configs
 local services
@@ -84,8 +79,121 @@ local function distance3(a, b)
 	return math.sqrt(dx * dx + dy * dy + dz * dz)
 end
 
--- Spawns one enemy with difficulty + endless scaling applied (WaveMath).
--- waveNumber nil = ad-hoc enemy (DevTests) not attributed to any wave.
+local function pickBranchWaypoints()
+	if mapLoader.getPaths ~= nil then
+		local paths = mapLoader.getPaths()
+		if type(paths) == "table" and #paths > 0 then
+			if #paths == 1 then
+				return paths[1].waypoints
+			end
+			local total = 0
+			for _, branch in ipairs(paths) do
+				total += (branch.weight or 1)
+			end
+			local roll = math.random() * total
+			local cum = 0
+			for _, branch in ipairs(paths) do
+				cum += (branch.weight or 1)
+				if roll <= cum then
+					return branch.waypoints
+				end
+			end
+			return paths[1].waypoints
+		end
+	end
+	return mapLoader.getWaypoints()
+end
+
+local function findEnemyTemplate(enemyId)
+	local ok, template = pcall(function()
+		local rs = game:GetService("ReplicatedStorage")
+		local models = rs and rs:FindFirstChild("EnemyModels")
+		return models and models:FindFirstChild(enemyId) or nil
+	end)
+	if ok and template ~= nil then
+		return template
+	end
+	return nil
+end
+
+local function prepareEnemyVisual(enemyConfig, spawnPos, nextPos)
+	local template = findEnemyTemplate(enemyConfig.id)
+	if template ~= nil then
+		local model = template:Clone()
+		model.Name = "Enemy_" .. tostring(nextId)
+		local root = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("RootPart") or model.PrimaryPart
+		if root == nil then
+			root = model:FindFirstChildWhichIsA("BasePart")
+		end
+		if root ~= nil then
+			model.PrimaryPart = root
+			for _, desc in ipairs(model:GetDescendants()) do
+				if desc:IsA("BasePart") then
+					desc.CanCollide = false
+					desc.CanQuery = false
+					desc.Anchored = (desc == root)
+				end
+			end
+			local footOffset = 0
+			local rootPos = model:GetPivot().Position
+			local minPartY = math.huge
+			for _, p in ipairs(model:GetDescendants()) do
+				if p:IsA("BasePart") and p ~= root then
+					local half = p.Size / 2
+					for _, corner in ipairs({
+						Vector3.new(half.X, half.Y, half.Z),
+						Vector3.new(-half.X, half.Y, half.Z),
+						Vector3.new(half.X, -half.Y, half.Z),
+						Vector3.new(half.X, half.Y, -half.Z),
+						Vector3.new(-half.X, -half.Y, half.Z),
+						Vector3.new(-half.X, half.Y, -half.Z),
+						Vector3.new(half.X, -half.Y, -half.Z),
+						Vector3.new(-half.X, -half.Y, -half.Z),
+					}) do
+						minPartY = math.min(minPartY, p.CFrame:PointToWorldSpace(corner).Y)
+					end
+				end
+			end
+			if minPartY < math.huge then
+				footOffset = rootPos.Y - minPartY
+			end
+
+			local yaw = 0
+			if nextPos ~= nil then
+				local dx = nextPos.x - spawnPos.x
+				local dz = nextPos.z - spawnPos.z
+				if dx * dx + dz * dz > 1e-4 then
+					yaw = math.atan2(-dx, -dz)
+				end
+			end
+			local worldPos = Vector3.new(spawnPos.x, spawnPos.y + ROAD_TOP_OFFSET + footOffset, spawnPos.z)
+			model:PivotTo(CFrame.new(worldPos) * CFrame.Angles(0, yaw, 0))
+			model:SetAttribute("enemyId", enemyConfig.id)
+			model:SetAttribute("hpPercent", 100)
+			model:SetAttribute("slowed", false)
+			model:SetAttribute("stunned", false)
+			root:SetAttribute("enemyId", enemyConfig.id)
+			root:SetAttribute("hpPercent", 100)
+			model.Parent = EnemyService.getFolder()
+			return model, root, true, footOffset
+		end
+		model:Destroy()
+	end
+
+	-- Headless Lune fallback Part
+	local part = Instance.new("Part")
+	part.Name = "Enemy_" .. tostring(nextId)
+	part.Anchored = true
+	part.CanCollide = false
+	part.Color = Color3.new(enemyConfig.color.r, enemyConfig.color.g, enemyConfig.color.b)
+	part.Size = Vector3.new(enemyConfig.size.x, enemyConfig.size.y, enemyConfig.size.z)
+	part.Position = Vector3.new(spawnPos.x, spawnPos.y + enemyConfig.size.y / 2, spawnPos.z)
+	part:SetAttribute("enemyId", enemyConfig.id)
+	part:SetAttribute("hpPercent", 100)
+	part.Parent = EnemyService.getFolder()
+	return part, part, false, enemyConfig.size.y / 2
+end
+
 function EnemyService.spawnEnemy(enemyId, difficulty, waveNumber, endless)
 	local enemyConfig = configs.enemies[enemyId]
 	if enemyConfig == nil then
@@ -107,22 +215,17 @@ function EnemyService.spawnEnemy(enemyId, difficulty, waveNumber, endless)
 	end
 
 	nextId += 1
-	local part = Instance.new("Part")
-	part.Name = "Enemy_" .. tostring(nextId)
-	part.Anchored = true
-	part.CanCollide = false
-	part.Color = Color3.new(enemyConfig.color.r, enemyConfig.color.g, enemyConfig.color.b)
-	part.Size = Vector3.new(enemyConfig.size.x, enemyConfig.size.y, enemyConfig.size.z)
-
-	local spawn = mapLoader.getSpawnPosition()
-	part.Position = Vector3.new(spawn.x, spawn.y + enemyConfig.size.y / 2, spawn.z)
-	part:SetAttribute("enemyId", enemyConfig.id)
-	part:SetAttribute("hpPercent", 100)
-	part.Parent = EnemyService.getFolder()
+	local waypoints = pickBranchWaypoints()
+	local spawn = waypoints[1] or mapLoader.getSpawnPosition()
+	local root, part, isModel, footOffset = prepareEnemyVisual(enemyConfig, spawn, waypoints[2])
 
 	local record = {
 		id = nextId,
+		root = root,
 		part = part,
+		isModel = isModel,
+		footOffset = footOffset,
+		waypoints = waypoints,
 		enemyConfig = enemyConfig,
 		difficulty = difficulty,
 		waveNumber = waveNumber,
@@ -140,6 +243,8 @@ function EnemyService.spawnEnemy(enemyId, difficulty, waveNumber, endless)
 		slowUntil = 0,
 		slowMultiplier = 1,
 		stunUntil = 0,
+		lastSlowed = false,
+		lastStunned = false,
 		dead = false,
 		leaked = false,
 		removed = false,
@@ -188,8 +293,6 @@ function EnemyService.getEnemiesInRadius(position, radius)
 	return result
 end
 
--- Single HP write path: clamps to [0, maxHp] and rewrites the hpPercent
--- attribute ONLY when its (floored) value changes.
 function EnemyService.setEnemyHp(enemy, hp)
 	local clamped = hp
 	if clamped < 0 then
@@ -203,6 +306,9 @@ function EnemyService.setEnemyHp(enemy, hp)
 	if percent ~= enemy.lastHpPercent then
 		enemy.lastHpPercent = percent
 		enemy.part:SetAttribute("hpPercent", percent)
+		if enemy.root ~= nil and enemy.root ~= enemy.part then
+			enemy.root:SetAttribute("hpPercent", percent)
+		end
 	end
 	return clamped
 end
@@ -223,7 +329,6 @@ function EnemyService.getTime()
 	return time
 end
 
--- Leak exactly once: lives decrement via GameLoop, then cleanup.
 function EnemyService.leakEnemy(enemy)
 	if enemy.leaked or enemy.removed then
 		return
@@ -233,7 +338,6 @@ function EnemyService.leakEnemy(enemy)
 	EnemyService.removeEnemy(enemy, "leak")
 end
 
--- Exactly-once cleanup shared by death and leak.
 function EnemyService.removeEnemy(enemy, reason)
 	if enemy.removed then
 		return
@@ -247,14 +351,13 @@ function EnemyService.removeEnemy(enemy, reason)
 			break
 		end
 	end
-	enemy.part:Destroy()
+	if enemy.root ~= nil then
+		enemy.root:Destroy()
+	end
 end
 
--- One sim tick: regen, slow/stun, waypoint movement with exact stops and
--- leftover dt carried into the next segment.
 function EnemyService.update(dt)
 	time += dt
-	local waypoints = mapLoader.getWaypoints()
 
 	local snapshot = {}
 	for _, enemy in ipairs(enemies) do
@@ -270,16 +373,32 @@ function EnemyService.update(dt)
 			EnemyService.setEnemyHp(enemy, AbilityEffects.regenTick(enemy.hp, enemy.maxHp, enemy.regenPerSec, dt))
 		end
 
+		local isStunned = time < enemy.stunUntil
+		local isSlowed = (not isStunned) and (time < enemy.slowUntil)
+		if isStunned ~= enemy.lastStunned then
+			enemy.lastStunned = isStunned
+			if enemy.isModel and enemy.root ~= nil then
+				enemy.root:SetAttribute("stunned", isStunned)
+			end
+		end
+		if isSlowed ~= enemy.lastSlowed then
+			enemy.lastSlowed = isSlowed
+			if enemy.isModel and enemy.root ~= nil then
+				enemy.root:SetAttribute("slowed", isSlowed)
+			end
+		end
+
 		local effectiveSpeed = enemy.speed
-		if time < enemy.stunUntil then
+		if isStunned then
 			effectiveSpeed = 0
-		elseif time < enemy.slowUntil then
+		elseif isSlowed then
 			effectiveSpeed *= enemy.slowMultiplier
 		end
 		if effectiveSpeed <= 0 then
 			continue
 		end
 
+		local waypoints = enemy.waypoints or mapLoader.getWaypoints()
 		local remainingDt = dt
 		while remainingDt > 0 do
 			local waypoint = waypoints[enemy.waypointIndex]
@@ -303,7 +422,6 @@ function EnemyService.update(dt)
 				}
 				remainingDt = 0
 			else
-				-- Exact stop at the waypoint; leftover dt carries over.
 				remainingDt -= remaining / effectiveSpeed
 				enemy.progress += remaining
 				enemy.waypointIndex += 1
@@ -317,21 +435,35 @@ function EnemyService.update(dt)
 		end
 
 		if not enemy.removed then
-			enemy.part.Position = Vector3.new(
-				enemy.position.x,
-				enemy.position.y + enemy.enemyConfig.size.y / 2,
-				enemy.position.z
-			)
+			if enemy.isModel and enemy.root ~= nil then
+				local cur = waypoints[enemy.waypointIndex]
+				local nxt = waypoints[enemy.waypointIndex + 1] or cur
+				local dx = nxt.x - enemy.position.x
+				local dz = nxt.z - enemy.position.z
+				local yaw = (dx * dx + dz * dz > 1e-4) and math.atan2(-dx, -dz) or 0
+				local worldPos = Vector3.new(
+					enemy.position.x,
+					enemy.position.y + ROAD_TOP_OFFSET + (enemy.footOffset or 0),
+					enemy.position.z
+				)
+				enemy.root:PivotTo(CFrame.new(worldPos) * CFrame.Angles(0, yaw, 0))
+			else
+				enemy.part.Position = Vector3.new(
+					enemy.position.x,
+					enemy.position.y + enemy.enemyConfig.size.y / 2,
+					enemy.position.z
+				)
+			end
 		end
 	end
 end
 
--- RestartGame support: destroy every enemy without wave accounting
--- (WaveRunner restarts first).
 function EnemyService.clearAll()
 	for _, enemy in ipairs(enemies) do
 		enemy.removed = true
-		enemy.part:Destroy()
+		if enemy.root ~= nil then
+			enemy.root:Destroy()
+		end
 	end
 	enemies = {}
 	byId = {}

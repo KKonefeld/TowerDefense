@@ -1,0 +1,260 @@
+[
+  {
+    "name": "SM_KircholmChapel",
+    "file": "SM_KircholmChapel.glb",
+    "tris": 676,
+    "studs": [
+      12.6,
+      18.0,
+      25.7
+    ],
+    "kb": 54.1,
+    "materials": [
+      "M_StoneSlate",
+      "M_Wood",
+      "M_DarkWood",
+      "M_CedarShingle",
+      "M_Cobble",
+      "M_DarkIron",
+      "M_AmberGlass",
+      "M_Bronze"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_HetmanCommandTent",
+    "file": "SM_HetmanCommandTent.glb",
+    "tris": 532,
+    "studs": [
+      15.04,
+      11.88,
+      11.2
+    ],
+    "kb": 39.1,
+    "materials": [
+      "M_DarkWood",
+      "M_RoyalCrimson",
+      "M_Parchment",
+      "M_PLCCrimson",
+      "M_Wood",
+      "M_GoldTrim",
+      "M_Rope"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_HetmanMapTable",
+    "file": "SM_HetmanMapTable.glb",
+    "tris": 248,
+    "studs": [
+      5.0,
+      3.2,
+      2.82
+    ],
+    "kb": 23.6,
+    "materials": [
+      "M_DarkWood",
+      "M_Wood",
+      "M_Parchment",
+      "M_SwedishBlue",
+      "M_PLCCrimson",
+      "M_Brass",
+      "M_Leather",
+      "M_DarkIron"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_PLCPalisadeGatehouse",
+    "file": "SM_PLCPalisadeGatehouse.glb",
+    "tris": 844,
+    "studs": [
+      17.0,
+      6.16,
+      20.5
+    ],
+    "kb": 59.3,
+    "materials": [
+      "M_DarkWood",
+      "M_Wood",
+      "M_WeatheredWood",
+      "M_CedarShingle",
+      "M_DarkIron",
+      "M_PLCCrimson",
+      "M_GoldTrim"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_PalisadeWallModule",
+    "file": "SM_PalisadeWallModule.glb",
+    "tris": 920,
+    "studs": [
+      12.0,
+      3.65,
+      10.07
+    ],
+    "kb": 56.6,
+    "materials": [
+      "M_Cobble",
+      "M_DarkWood",
+      "M_Wood",
+      "M_WeatheredWood"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_LivonianCottage",
+    "file": "SM_LivonianCottage.glb",
+    "tris": 404,
+    "studs": [
+      11.72,
+      9.4,
+      11.21
+    ],
+    "kb": 33.8,
+    "materials": [
+      "M_StoneSlate",
+      "M_Wood",
+      "M_DarkWood",
+      "M_ThatchStraw",
+      "M_Cobble",
+      "M_AmberGlass",
+      "M_WeatheredWood"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_HussarWeaponRack",
+    "file": "SM_HussarWeaponRack.glb",
+    "tris": 592,
+    "studs": [
+      5.43,
+      3.09,
+      8.75
+    ],
+    "kb": 41.0,
+    "materials": [
+      "M_DarkWood",
+      "M_Wood",
+      "M_Brass",
+      "M_Steel",
+      "M_PLCCrimson",
+      "M_FeatherWhite",
+      "M_RoyalCrimson"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_DaugavaRiverBarge",
+    "file": "SM_DaugavaRiverBarge.glb",
+    "tris": 732,
+    "studs": [
+      12.34,
+      18.0,
+      2.75
+    ],
+    "kb": 49.6,
+    "materials": [
+      "M_DarkWood",
+      "M_Wood",
+      "M_DarkIron",
+      "M_WeatheredWood"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_RiverStonePier",
+    "file": "SM_RiverStonePier.glb",
+    "tris": 1192,
+    "studs": [
+      5.0,
+      10.94,
+      4.02
+    ],
+    "kb": 82.3,
+    "materials": [
+      "M_Cobble",
+      "M_DarkWood",
+      "M_Wood",
+      "M_WeatheredWood",
+      "M_Rope"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_LivonianPineCluster",
+    "file": "SM_LivonianPineCluster.glb",
+    "tris": 472,
+    "studs": [
+      11.01,
+      8.11,
+      11.54
+    ],
+    "kb": 31.5,
+    "materials": [
+      "M_DarkWood",
+      "M_PineDark",
+      "M_PineGreen",
+      "M_StoneSlate",
+      "M_Cobble"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_AutumnBirchCluster",
+    "file": "SM_AutumnBirchCluster.glb",
+    "tris": 580,
+    "studs": [
+      9.07,
+      6.37,
+      14.58
+    ],
+    "kb": 45.0,
+    "materials": [
+      "M_MossGreen",
+      "M_BirchBark",
+      "M_DarkBark",
+      "M_AutumnGold",
+      "M_AutumnAmber"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_ErraticBoulderCluster",
+    "file": "SM_ErraticBoulderCluster.glb",
+    "tris": 180,
+    "studs": [
+      6.03,
+      4.72,
+      3.12
+    ],
+    "kb": 18.6,
+    "materials": [
+      "M_MossGreen",
+      "M_StoneSlate",
+      "M_Cobble",
+      "M_ReedGreen"
+    ],
+    "qa_pass": true
+  },
+  {
+    "name": "SM_BattlefieldDebris",
+    "file": "SM_BattlefieldDebris.glb",
+    "tris": 308,
+    "studs": [
+      6.96,
+      4.4,
+      2.29
+    ],
+    "kb": 24.2,
+    "materials": [
+      "M_DarkWood",
+      "M_WeatheredWood",
+      "M_Rope",
+      "M_Wood",
+      "M_DarkIron"
+    ],
+    "qa_pass": true
+  }
+]

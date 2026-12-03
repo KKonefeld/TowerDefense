@@ -1,8 +1,8 @@
 --[[
 	Validation.luau — pure remote payload validators (no Roblox namespace).
 	Validates payload SHAPE and config membership only. State predicates
-	(phase, occupancy, ownership, affordability) belong to RemoteHandlers
-	on the server — they compose these checks with ledger/state checks.
+	(phase, occupancy/spacing, ownership, affordability, gacha unlocks)
+	belong to RemoteHandlers + PlacementValidator on the server.
 	Remote names are single-sourced here so Remotes.luau, RemoteHandlers
 	and headless tests share the exact same contract strings.
 ]]
@@ -15,11 +15,16 @@ local RemoteNames = {
 	"SelectDifficulty",
 	"EnterBuilding",
 	"StartWave",
+	"SkipWave",
 	"PlaceUnit",
 	"UpgradeUnit",
 	"SellUnit",
+	"SetTargetMode",
 	"ToggleSpeed",
 	"RestartGame",
+	"SummonUnit",
+	"SelectMode",
+	"SelectMap",
 	"GetGameState",
 }
 
@@ -31,17 +36,17 @@ local function isString(value)
 	return type(value) == "string"
 end
 
-local function isNumber(value)
-	return type(value) == "number"
+local function isFiniteNumber(value)
+	return type(value) == "number" and value == value and math.abs(value) < math.huge
 end
 
 local function addError(errors, message)
 	table.insert(errors, message)
 end
 
--- String length caps (T1): oversized ids are rejected before any lookup.
-local MAX_ID_LENGTH = 64 -- unitId / nodeId / factionId / difficultyId
+local MAX_ID_LENGTH = 64 -- unitId / nodeId / factionId / difficultyId / mapId
 local MAX_INSTANCE_ID_LENGTH = 128 -- server-issued unitInstanceId GUIDs
+local MAX_COORD_ABS = 1000 -- coarse payload sanity cap before map bounds check
 
 local function isOversized(value, maxLength)
 	return type(value) == "string" and #value > maxLength
@@ -117,47 +122,71 @@ local function validatePlaceUnit(payload, configs, errors)
 		return
 	end
 	local unitId = payload.unitId
-	local nodeId = payload.nodeId
 	if not isString(unitId) or unitId == "" then
 		addError(errors, "PlaceUnit.unitId must be a non-empty string")
-	end
-	if not isString(nodeId) or nodeId == "" then
-		addError(errors, "PlaceUnit.nodeId must be a non-empty string")
-	end
-	if not isString(unitId) or not isString(nodeId) then
 		return
 	end
 	if isOversized(unitId, MAX_ID_LENGTH) then
 		addError(errors, "PlaceUnit.unitId exceeds the " .. tostring(MAX_ID_LENGTH) .. " character limit")
-	end
-	if isOversized(nodeId, MAX_ID_LENGTH) then
-		addError(errors, "PlaceUnit.nodeId exceeds the " .. tostring(MAX_ID_LENGTH) .. " character limit")
-	end
-	if isOversized(unitId, MAX_ID_LENGTH) or isOversized(nodeId, MAX_ID_LENGTH) then
 		return
 	end
 
 	local units = configs.units
-	local unit = isTable(units) and units[unitId]
+	local unit = isTable(units) and units[unitId] or nil
 	if unit == nil then
 		addError(errors, "PlaceUnit.unitId '" .. unitId .. "' does not exist in UnitsConfig")
 		return
 	end
+	-- Catalog units explicitly disabled (unlockedByDefault == false) are invalid;
+	-- gacha exclusives pass layer 1 and are gated by UnlockService on the server.
 	local unlock = unit.unlock
-	if not isTable(unlock) or unlock.unlockedByDefault ~= true then
-		addError(errors, "PlaceUnit.unitId '" .. unitId .. "' is not unlocked by default")
+	if unlock == nil or (unlock.source ~= "gacha" and unlock.unlockedByDefault ~= true) then
+		addError(errors, "PlaceUnit.unitId '" .. unitId .. "' is not unlocked")
+		return
 	end
 
-	local defaultMapId = configs.defaultMapId
-	local map = isTable(configs.maps) and configs.maps[defaultMapId]
-	if map == nil then
-		addError(errors, "PlaceUnit: default map '" .. tostring(defaultMapId) .. "' does not exist in MapsConfig")
-	elseif findBuildNode(map, nodeId) == nil then
-		addError(errors, "PlaceUnit.nodeId '" .. nodeId .. "' does not exist in map '" .. tostring(defaultMapId) .. "' buildNodes")
+	local nodeId = payload.nodeId
+	local position = payload.position
+	if nodeId == nil and position == nil then
+		addError(errors, "PlaceUnit requires either nodeId or position")
+		return
+	end
+
+	if nodeId ~= nil then
+		if not isString(nodeId) or nodeId == "" then
+			addError(errors, "PlaceUnit.nodeId must be a non-empty string")
+			return
+		end
+		if isOversized(nodeId, MAX_ID_LENGTH) then
+			addError(errors, "PlaceUnit.nodeId exceeds the " .. tostring(MAX_ID_LENGTH) .. " character limit")
+			return
+		end
+		local defaultMapId = configs.defaultMapId
+		local map = isTable(configs.maps) and configs.maps[defaultMapId]
+		if map == nil then
+			addError(errors, "PlaceUnit: default map '" .. tostring(defaultMapId) .. "' does not exist in MapsConfig")
+		elseif not isTable(map.buildNodes) or #map.buildNodes == 0 then
+			addError(errors, "PlaceUnit.nodeId '" .. nodeId .. "' rejected: map has empty buildNodes")
+		elseif findBuildNode(map, nodeId) == nil then
+			addError(errors, "PlaceUnit.nodeId '" .. nodeId .. "' does not exist in map '" .. tostring(defaultMapId) .. "' buildNodes")
+		end
+	end
+
+	if position ~= nil then
+		if not isTable(position)
+			or not isFiniteNumber(position.x)
+			or not isFiniteNumber(position.y)
+			or not isFiniteNumber(position.z)
+		then
+			addError(errors, "PlaceUnit.position must be a finite {x,y,z} triple")
+			return
+		end
+		if math.abs(position.x) > MAX_COORD_ABS or math.abs(position.y) > MAX_COORD_ABS or math.abs(position.z) > MAX_COORD_ABS then
+			addError(errors, "PlaceUnit.position exceeds coordinate limits")
+		end
 	end
 end
 
--- Shared shape check for UpgradeUnit / SellUnit: a server-issued id string.
 local function validateUnitIdPayload(payload, remoteName, errors)
 	if not isTable(payload) then
 		addError(errors, remoteName .. " payload must be a table")
@@ -173,13 +202,31 @@ local function validateUnitIdPayload(payload, remoteName, errors)
 	end
 end
 
+local VALID_TARGET_MODES = {
+	first = true,
+	last = true,
+	strong = true,
+	closest = true,
+}
+
+local function validateSetTargetMode(payload, _configs, errors)
+	validateUnitIdPayload(payload, "SetTargetMode", errors)
+	if not isTable(payload) then
+		return
+	end
+	local mode = payload.targetMode
+	if not isString(mode) or VALID_TARGET_MODES[mode] == nil then
+		addError(errors, "SetTargetMode.targetMode must be one of first, last, strong, closest")
+	end
+end
+
 local function validateToggleSpeed(payload, configs, errors)
 	if not isTable(payload) then
 		addError(errors, "ToggleSpeed payload must be a table")
 		return
 	end
 	local multiplier = payload.multiplier
-	if not isNumber(multiplier) then
+	if not isFiniteNumber(multiplier) then
 		addError(errors, "ToggleSpeed.multiplier must be a number")
 		return
 	end
@@ -201,6 +248,49 @@ local function validateToggleSpeed(payload, configs, errors)
 	end
 end
 
+local VALID_MODES = {
+	story = true,
+	endless = true,
+}
+
+local function validateSelectMode(payload, _configs, errors)
+	if not isTable(payload) then
+		addError(errors, "SelectMode payload must be a table")
+		return
+	end
+	local modeId = payload.modeId
+	if not isString(modeId) or modeId == "" then
+		addError(errors, "SelectMode.modeId must be a non-empty string")
+		return
+	end
+	if isOversized(modeId, MAX_ID_LENGTH) then
+		addError(errors, "SelectMode.modeId exceeds the " .. tostring(MAX_ID_LENGTH) .. " character limit")
+		return
+	end
+	if VALID_MODES[modeId] == nil then
+		addError(errors, "SelectMode.modeId '" .. modeId .. "' must be 'story' or 'endless'")
+	end
+end
+
+local function validateSelectMap(payload, configs, errors)
+	if not isTable(payload) then
+		addError(errors, "SelectMap payload must be a table")
+		return
+	end
+	local mapId = payload.mapId
+	if not isString(mapId) or mapId == "" then
+		addError(errors, "SelectMap.mapId must be a non-empty string")
+		return
+	end
+	if isOversized(mapId, MAX_ID_LENGTH) then
+		addError(errors, "SelectMap.mapId exceeds the " .. tostring(MAX_ID_LENGTH) .. " character limit")
+		return
+	end
+	if not isTable(configs.maps) or configs.maps[mapId] == nil then
+		addError(errors, "SelectMap.mapId '" .. mapId .. "' does not exist in MapsConfig")
+	end
+end
+
 local VALIDATORS = {
 	SelectFaction = validateSelectFaction,
 	SelectDifficulty = validateSelectDifficulty,
@@ -210,6 +300,9 @@ local VALIDATORS = {
 	StartWave = function(payload, _configs, errors)
 		validateEmptyPayload(payload, "StartWave", errors)
 	end,
+	SkipWave = function(payload, _configs, errors)
+		validateEmptyPayload(payload, "SkipWave", errors)
+	end,
 	PlaceUnit = validatePlaceUnit,
 	UpgradeUnit = function(payload, _configs, errors)
 		validateUnitIdPayload(payload, "UpgradeUnit", errors)
@@ -217,16 +310,21 @@ local VALIDATORS = {
 	SellUnit = function(payload, _configs, errors)
 		validateUnitIdPayload(payload, "SellUnit", errors)
 	end,
+	SetTargetMode = validateSetTargetMode,
 	ToggleSpeed = validateToggleSpeed,
 	RestartGame = function(payload, _configs, errors)
 		validateEmptyPayload(payload, "RestartGame", errors)
 	end,
+	SummonUnit = function(payload, _configs, errors)
+		validateEmptyPayload(payload, "SummonUnit", errors)
+	end,
+	SelectMode = validateSelectMode,
+	SelectMap = validateSelectMap,
 	GetGameState = function(payload, _configs, errors)
 		validateEmptyPayload(payload, "GetGameState", errors)
 	end,
 }
 
--- validate(remoteName, payload, configs) -> { ok: boolean, errors: {string} }
 function Validation.validate(remoteName, payload, configs)
 	local errors = {}
 	if not isString(remoteName) or VALIDATORS[remoteName] == nil then
@@ -241,7 +339,6 @@ function Validation.validate(remoteName, payload, configs)
 	return { ok = #errors == 0, errors = errors }
 end
 
--- Per-remote convenience exports: Validation.validatePlaceUnit(payload, configs) etc.
 for _, name in ipairs(RemoteNames) do
 	Validation["validate" .. name] = function(payload, configs)
 		return Validation.validate(name, payload, configs)

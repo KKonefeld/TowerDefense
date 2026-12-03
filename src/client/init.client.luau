@@ -1,24 +1,23 @@
 --[[
 	init.client.luau — client boot (LocalScript, StarterPlayerScripts/Client).
-	Phase 4 (Lane C): waits for the server-created ReplicatedStorage/Remotes
-	tree, verifies every contract remote exists, then boots the remote
-	client, UI modules and controllers and wires cross-module selection.
-	All gameplay state reaches this file only through RemoteClient
-	broadcasts / GetGameState — nothing here touches server-only APIs.
+	Verifies contract remotes, fetches GetGameState snapshot, and boots all
+	UI + CombatVFX + Audio + Placement + Selection controllers cleanly.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local RemoteClient = require(script.Parent.RemoteClient)
-local HUD = require(script.Parent.UI.HUD)
-local Shop = require(script.Parent.UI.Shop)
-local UnitPanel = require(script.Parent.UI.UnitPanel)
-local PlacementController = require(script.Parent.Controllers.PlacementController)
-local UnitSelectionController = require(script.Parent.Controllers.UnitSelectionController)
-local CameraController = require(script.Parent.Controllers.CameraController)
+local RemoteClient = require(script.RemoteClient)
+local HUD = require(script.UI.HUD)
+local Shop = require(script.UI.Shop)
+local UnitPanel = require(script.UI.UnitPanel)
+local DevPanel = require(script.UI.DevPanel)
+local PlacementController = require(script.Controllers.PlacementController)
+local UnitSelectionController = require(script.Controllers.UnitSelectionController)
+local CameraController = require(script.Controllers.CameraController)
+local CombatVFXController = require(script.Controllers.CombatVFXController)
+local AudioController = require(script.Controllers.AudioController)
+local FlagWaveController = require(script.Controllers.FlagWaveController)
 
--- The server creates Remotes at boot; wait for the folder, then verify each
--- contract remote child exists before wiring the rest of the client.
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local missing: { string } = {}
 for _, name in ipairs(RemoteClient.GetRemoteNames()) do
@@ -30,22 +29,31 @@ if #missing > 0 then
 	warn("[TowerDefense] Client boot: remotes missing: " .. table.concat(missing, ", "))
 end
 
--- Single boot snapshot; later values always come from server broadcasts.
 local snapshot = RemoteClient.GetGameState()
 
-CameraController.start()
+CameraController.start(snapshot)
+CombatVFXController.start()
+AudioController.start()
+FlagWaveController.start()
 PlacementController.start(snapshot)
 UnitSelectionController.start(snapshot)
 HUD.start(snapshot)
-Shop.start()
+Shop.start(snapshot)
 UnitPanel.start()
+DevPanel.start(function(mapId, newPhase, newTotalWaves)
+	HUD.syncExternalMap(mapId, newPhase, newTotalWaves)
+	PlacementController.syncExternalMap(mapId, newPhase)
+end)
 
--- Selection wiring: shop entry ↔ placed unit are mutually exclusive.
 Shop.onUnitSelected(function(unitId)
 	PlacementController.selectUnit(unitId)
 	if unitId ~= nil then
 		UnitSelectionController.clearSelection()
 	end
+end)
+
+PlacementController.onCleared(function()
+	Shop.clearSelection()
 end)
 
 UnitSelectionController.setOnSelection(function(unitData)

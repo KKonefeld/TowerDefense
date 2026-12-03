@@ -1,19 +1,5 @@
 --[[
 	PlayerData.luau — per-player ledger registry (server).
-	Ledger shape: {
-		factionId: string?,
-		difficulty: string?,
-		joined: boolean,                 -- true after EnterBuilding (join gate)
-		manpower: number,                -- 0 until joined; startingManpower on join
-		units: { string },               -- unit instance ids owned by this player
-		stats: { kills: number, waveBonuses: number },
-	}
-	PlayerAdded creates the ledger (spectator state: joined = false,
-	manpower = 0). EnterBuilding (RemoteHandlers) joins the player and
-	grants startingManpower. PlayerRemoving auto-sells the player's units
-	(refund via EconomyService, nodes freed; anything left becomes
-	unowned) and drops the ledger.
-	No Roblox namespace at module top level (Lune-requirable).
 ]]
 
 local PlayerData = {}
@@ -51,8 +37,10 @@ function PlayerData.getLedger(player)
 			player = player,
 			factionId = nil,
 			difficulty = nil,
-			joined = false, -- join gate: true only after EnterBuilding
-			manpower = 0, -- startingManpower is granted by EnterBuilding
+			mode = "story",
+			mapId = configs.defaultMapId,
+			joined = false,
+			manpower = 0,
 			units = {},
 			stats = {
 				kills = 0,
@@ -82,6 +70,16 @@ function PlayerData.setDifficulty(player, difficultyId)
 	ledger.difficulty = difficultyId
 end
 
+function PlayerData.setMode(player, modeId)
+	local ledger = PlayerData.getLedger(player)
+	ledger.mode = modeId
+end
+
+function PlayerData.setMap(player, mapId)
+	local ledger = PlayerData.getLedger(player)
+	ledger.mapId = mapId
+end
+
 function PlayerData.addUnit(player, unitInstanceId)
 	local ledger = PlayerData.getLedger(player)
 	table.insert(ledger.units, unitInstanceId)
@@ -100,8 +98,6 @@ function PlayerData.removeUnit(player, unitInstanceId)
 	end
 end
 
--- All ledgers that currently receive wave-clear bonuses: joined players
--- only (spectators get nothing).
 function PlayerData.getActiveLedgers()
 	local result = {}
 	for _, ledger in pairs(PlayerData.ledgers) do
@@ -112,8 +108,6 @@ function PlayerData.getActiveLedgers()
 	return result
 end
 
--- Every ledger (joined or spectator); GameLoop.restart uses this to
--- broadcast EconomyChanged after resetAll zeroes manpower.
 function PlayerData.getAllLedgers()
 	local result = {}
 	for _, ledger in pairs(PlayerData.ledgers) do
@@ -127,21 +121,24 @@ function PlayerData.onPlayerRemoving(player)
 	if ledger == nil then
 		return
 	end
-	-- Auto-sells the player's units (refund + nodes freed); units that
-	-- somehow remain become unowned and keep simulating.
 	services.unitService.releasePlayer(player)
 	ledger.units = {}
+	if services.unlockService ~= nil then
+		services.unlockService.removePlayer(player)
+	end
 	PlayerData.ledgers[player] = nil
 	PlayerData.byUserId[tostring(player.UserId)] = nil
+	if services.remoteHandlers ~= nil and services.remoteHandlers.onPlayerRemoved ~= nil then
+		services.remoteHandlers.onPlayerRemoved(player)
+	end
 end
 
--- RestartGame support: reset every selection and balance without dropping
--- the players themselves (they may still be in the game). Ledgers are
--- zeroed (joined = false, manpower = 0): everyone must re-enter Building.
 function PlayerData.resetAll()
 	for _, ledger in pairs(PlayerData.ledgers) do
 		ledger.factionId = nil
 		ledger.difficulty = nil
+		ledger.mode = "story"
+		ledger.mapId = configs.defaultMapId
 		ledger.joined = false
 		ledger.manpower = 0
 		ledger.units = {}
@@ -150,7 +147,6 @@ function PlayerData.resetAll()
 	end
 end
 
--- DevTests helper: drop a simulated (non-Instance) player ledger.
 function PlayerData.removePlayer(player)
 	PlayerData.onPlayerRemoving(player)
 end

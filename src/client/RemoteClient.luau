@@ -1,13 +1,7 @@
 --[[
-	RemoteClient.luau — the ONLY client module allowed to call
-	:FireServer / :InvokeServer. Typed wrappers for every remote in the
-	Phase 0 contract (.rcs/plans/td-engine-v1.md §5) plus onEvent-style
-	subscription helpers for every server broadcast.
-
-	Remote names are not duplicated here: they come from shared
-	Remotes.luau (single-sourced from engine/Validation). The server owns
-	creation of ReplicatedStorage/Remotes; this module only resolves
-	instances with WaitForChild and never creates or destroys them.
+	RemoteClient.luau — the ONLY client module allowed to call :FireServer / :InvokeServer.
+	Supports both node-based placement AND freeform { x, y, z } placement,
+	TargetMode cycling, War Council Lobby selection, Summon Gate, and combat VFX events.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,17 +20,14 @@ export type GameState = {
 	lives: number?,
 	waveNumber: number?,
 	totalWaves: number?,
+	isEndless: boolean?,
 	difficulty: string?,
 	factionId: string?,
-	units: { { id: string, unitId: string, nodeId: string, level: number } }?,
+	mode: string?,
+	mapId: string?,
+	unlockedUnits: { string }?,
+	units: { { id: string, unitId: string, nodeId: string?, position: SharedTypes.Vec3?, ownerId: string?, level: number, targetMode: string? } }?,
 	speed: number?,
-}
-
-export type UnitEntry = {
-	id: string,
-	unitId: string,
-	nodeId: string,
-	level: number,
 }
 
 local RemoteClient = {}
@@ -71,8 +62,19 @@ function RemoteClient.StartWave()
 	resolve(Names.StartWave):FireServer({})
 end
 
-function RemoteClient.PlaceUnit(unitId: string, nodeId: string)
-	resolve(Names.PlaceUnit):FireServer({ unitId = unitId, nodeId = nodeId })
+function RemoteClient.SkipWave()
+	resolve(Names.SkipWave):FireServer({})
+end
+
+function RemoteClient.PlaceUnit(unitId: string, nodeIdOrPos: string | SharedTypes.Vec3)
+	if type(nodeIdOrPos) == "table" then
+		resolve(Names.PlaceUnit):FireServer({
+			unitId = unitId,
+			position = { x = nodeIdOrPos.x, y = nodeIdOrPos.y, z = nodeIdOrPos.z },
+		})
+	else
+		resolve(Names.PlaceUnit):FireServer({ unitId = unitId, nodeId = nodeIdOrPos })
+	end
 end
 
 function RemoteClient.UpgradeUnit(unitInstanceId: string)
@@ -83,6 +85,10 @@ function RemoteClient.SellUnit(unitInstanceId: string)
 	resolve(Names.SellUnit):FireServer({ unitInstanceId = unitInstanceId })
 end
 
+function RemoteClient.SetTargetMode(unitInstanceId: string, targetMode: string)
+	resolve(Names.SetTargetMode):FireServer({ unitInstanceId = unitInstanceId, targetMode = targetMode })
+end
+
 function RemoteClient.ToggleSpeed(multiplier: number)
 	resolve(Names.ToggleSpeed):FireServer({ multiplier = multiplier })
 end
@@ -91,9 +97,20 @@ function RemoteClient.RestartGame()
 	resolve(Names.RestartGame):FireServer({})
 end
 
+function RemoteClient.SummonUnit()
+	resolve(Names.SummonUnit):FireServer({})
+end
+
+function RemoteClient.SelectMode(modeId: string)
+	resolve(Names.SelectMode):FireServer({ modeId = modeId })
+end
+
+function RemoteClient.SelectMap(mapId: string)
+	resolve(Names.SelectMap):FireServer({ mapId = mapId })
+end
+
 -- ---------- Client → Server: RemoteFunction ----------
 
--- Returns the plain-table snapshot or nil if the invoke fails / is not ready.
 function RemoteClient.GetGameState(): GameState?
 	local ok, result = pcall(function()
 		return resolve(Names.GetGameState):InvokeServer({})
@@ -126,7 +143,7 @@ function RemoteClient.onLivesChanged(callback: (payload: { lives: number }) -> (
 	return RemoteClient.onEvent(Names.LivesChanged, callback)
 end
 
-function RemoteClient.onUnitPlaced(callback: (payload: { unitInstanceId: string, unitId: string, nodeId: string, level: number }) -> ())
+function RemoteClient.onUnitPlaced(callback: (payload: any) -> ())
 	return RemoteClient.onEvent(Names.UnitPlaced, callback)
 end
 
@@ -134,8 +151,16 @@ function RemoteClient.onUnitUpgraded(callback: (payload: { unitInstanceId: strin
 	return RemoteClient.onEvent(Names.UnitUpgraded, callback)
 end
 
-function RemoteClient.onUnitSold(callback: (payload: { unitInstanceId: string, nodeId: string }) -> ())
+function RemoteClient.onUnitSold(callback: (payload: { unitInstanceId: string, nodeId: string? }) -> ())
 	return RemoteClient.onEvent(Names.UnitSold, callback)
+end
+
+function RemoteClient.onTargetModeChanged(callback: (payload: { unitInstanceId: string, targetMode: string }) -> ())
+	return RemoteClient.onEvent(Names.TargetModeChanged, callback)
+end
+
+function RemoteClient.onUnitFired(callback: (payload: any) -> ())
+	return RemoteClient.onEvent(Names.UnitFired, callback)
 end
 
 function RemoteClient.onGameResult(callback: (payload: { result: string }) -> ())
@@ -146,7 +171,18 @@ function RemoteClient.onSpeedChanged(callback: (payload: { multiplier: number })
 	return RemoteClient.onEvent(Names.SpeedChanged, callback)
 end
 
--- Every remote name in the contract (used by init for boot verification).
+function RemoteClient.onVoteUpdated(callback: (payload: { kind: string, target: number?, votes: number, required: number }) -> ())
+	return RemoteClient.onEvent(Names.VoteUpdated, callback)
+end
+
+function RemoteClient.onUnitUnlocked(callback: (payload: { unitId: string }) -> ())
+	return RemoteClient.onEvent(Names.UnitUnlocked, callback)
+end
+
+function RemoteClient.onSummonResult(callback: (payload: { unitId: string, isDuplicate: boolean, refund: number }) -> ())
+	return RemoteClient.onEvent(Names.SummonResult, callback)
+end
+
 function RemoteClient.GetRemoteNames(): { string }
 	local names: { string } = {}
 	for _, name in ipairs(Remotes.ClientToServerEvents) do

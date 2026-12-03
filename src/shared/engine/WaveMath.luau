@@ -8,12 +8,8 @@
 
 local WaveMath = {}
 
--- Guard for binary representation noise around integer boundaries:
--- floor(x + epsilon) keeps e.g. 170 * 0.7 = 118.9999... at its intended 119.
 local FLOOR_EPSILON = 1e-9
 
--- Applies difficulty multipliers to an enemy's base stats. reward is the raw
--- product; EconomyMath.killReward floors it.
 function WaveMath.scaleEnemyStats(enemy, difficulty)
 	return {
 		maxHp = enemy.maxHp * difficulty.hpMult,
@@ -22,7 +18,6 @@ function WaveMath.scaleEnemyStats(enemy, difficulty)
 	}
 end
 
--- hp = base * hpGrowth^(waveNumber - startWave); identity before startWave.
 function WaveMath.endlessHpMult(waveNumber, endless)
 	if waveNumber < endless.startWave then
 		return 1
@@ -30,7 +25,6 @@ function WaveMath.endlessHpMult(waveNumber, endless)
 	return endless.hpGrowth ^ (waveNumber - endless.startWave)
 end
 
--- speed growth capped at speedCap; identity before startWave.
 function WaveMath.endlessSpeedMult(waveNumber, endless)
 	if waveNumber < endless.startWave then
 		return 1
@@ -38,7 +32,6 @@ function WaveMath.endlessSpeedMult(waveNumber, endless)
 	return math.min(endless.speedGrowth ^ (waveNumber - endless.startWave), endless.speedCap)
 end
 
--- Additive count growth: countGrowth per wave beyond startWave.
 function WaveMath.endlessCountBonus(waveNumber, endless)
 	if waveNumber < endless.startWave then
 		return 0
@@ -46,7 +39,6 @@ function WaveMath.endlessCountBonus(waveNumber, endless)
 	return endless.countGrowth * (waveNumber - endless.startWave)
 end
 
--- floor(startReward * rewardGrowth^(waveNumber - startWave)); nil for story waves.
 function WaveMath.endlessRewardBonus(waveNumber, endless)
 	if waveNumber < endless.startWave then
 		return nil
@@ -54,8 +46,6 @@ function WaveMath.endlessRewardBonus(waveNumber, endless)
 	return math.floor(endless.startReward * endless.rewardGrowth ^ (waveNumber - endless.startWave) + FLOOR_EPSILON)
 end
 
--- Generates wave `waveNumber` from the last story wave when endless is active.
--- Before startWave this returns baseWave unchanged (story waves are authored).
 function WaveMath.generateEndlessWave(baseWave, waveNumber, endless)
 	if waveNumber < endless.startWave then
 		return baseWave
@@ -77,7 +67,6 @@ function WaveMath.generateEndlessWave(baseWave, waveNumber, endless)
 	}
 end
 
--- Full spawn-time scaling: difficulty multipliers composed with endless growth.
 function WaveMath.applyScaling(enemy, difficulty, waveNumber, endless)
 	local hpMult = difficulty.hpMult
 	local speedMult = difficulty.speedMult
@@ -89,6 +78,33 @@ function WaveMath.applyScaling(enemy, difficulty, waveNumber, endless)
 		maxHp = enemy.maxHp * hpMult,
 		speed = enemy.speed * speedMult,
 		reward = enemy.reward * difficulty.rewardMult,
+	}
+end
+
+-- -------- v2 endless "tower" mode --------
+
+function WaveMath.towerRewardBonus(waveNumber, endless)
+	if waveNumber < 1 then
+		return 0
+	end
+	return math.floor(endless.startReward * endless.rewardGrowth ^ (waveNumber - 1) + FLOOR_EPSILON)
+end
+
+function WaveMath.generateTowerWave(baseWave, waveNumber, endless)
+	local countBonus = endless.countGrowth * (waveNumber - 1)
+	local spawns = {}
+	for _, spawn in ipairs(baseWave.spawns) do
+		table.insert(spawns, {
+			enemyId = spawn.enemyId,
+			count = spawn.count + countBonus,
+			interval = spawn.interval,
+			delay = spawn.delay,
+		})
+	end
+	return {
+		waveNumber = waveNumber,
+		spawns = spawns,
+		rewardBonus = WaveMath.towerRewardBonus(waveNumber, endless),
 	}
 end
 

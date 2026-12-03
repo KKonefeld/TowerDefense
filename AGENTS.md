@@ -34,6 +34,26 @@ you **MUST reuse existing Roblox assets** by their asset IDs:
   [docs/rcs/templates/robloxstudio-mcp.windows.json](./docs/rcs/templates/robloxstudio-mcp.windows.json)
   (`npx robloxstudio-mcp`). Do not claim you searched the Toolbox unless that bridge is actually set up.
 
+## Roblox Map & Alignment Standards (MANDATORY)
+
+Whenever building, editing, or placing map geometry, structures, terrain, lighting, or props in Roblox Studio,
+load [.agents/skills/roblox-map-architect/SKILL.md](./.agents/skills/roblox-map-architect/SKILL.md) and
+enforce ALL rules below using a **2-pass workflow (Build -> Audit)**:
+
+1. **Anti-Blockiness & Architectural Detailing**:
+   - **No Giant Monoliths:** Never build walls, floors, or roofs out of single large `SmoothPlastic` parts. Break surfaces into modular sections with recessed panels, stone/wood trims, pillars, baseboards, and cornices (minimum `0.2`–`0.5` stud depth offsets).
+   - **Material & Color Variation:** Every structure must use at least 3 distinct `Materials` (e.g., `Cobblestone`, `WoodPlanks`, `Slate`, `Brick`, `CorrodedMetal`) and subtle color value shifts so surfaces never look flat.
+   - **Clutter & Storytelling Props:** Never leave empty flat floors or bare terrain. Populate areas with layered small props (crates, barrels, lanterns, fences, grass tufts, pebbles, banners) scaled realistically to a 5-stud-tall R6 character.
+   - **Terrain & Lighting:** Use sculpted `Terrain` (`Ground`, `Grass`, `Mud`, `Rock`) instead of flat baseplates, and ensure `Lighting` uses `Realistic` (or `Future` on older engine builds) technology with `Atmosphere` and `SunRays`.
+2. **Modular Kit First (`ServerStorage.MapKit`)**:
+   - For multi-piece areas or recurring architecture, build and inspect 5–10 detailed modular pieces inside `ServerStorage > MapKit` first, then clone and arrange them with natural rotation/position variation.
+3. **Mandatory Alignment, Grounding & Z-Fighting Audit (After Every Build)**:
+   - After spawning or moving ANY model or part, run a Luau verification pass via `Roblox_Studio` MCP (`execute_luau`, using [.agents/skills/roblox-map-architect/scripts/alignment_audit.luau](./.agents/skills/roblox-map-architect/scripts/alignment_audit.luau)) before finishing your turn:
+     - **Zero Floating Objects:** Raycast downward from each placed asset's `BoundingBox` bottom center (`gap <= 0.05` studs) and snap `Pivot`/`CFrame` to the hit surface if floating.
+     - **Zero Unintended Clipping & Z-Fighting:** Check `GetPartsInPart` and coplanar face overlaps so structural walls, doorways, and props meet cleanly without z-fighting.
+     - **Orientation Check:** Verify doors, windows, stairs, and props face outward / walkable paths using `LookVector` checks.
+     - **Audit Report:** Include a brief alignment summary confirming 0 floating parts, 0 z-fighting overlaps, and verified orientations.
+
 ## Operating Principles
 
 - Outcome-first: identify the target result, success criteria, and stop condition before process detail.
@@ -106,5 +126,8 @@ and performance rules specific to Roblox.
 - [.github/skills/](./.github/skills) — RCS creator skills (VS Code slash commands)
 - [.github/agents/](./.github/agents) — RCS agent roles (VS Code custom agents)
 - [docs/rcs/](./docs/rcs) — reference vocab, guidance schema, design templates, MCP presets
+- [docs/rcs/MASTER-ASSET-INDEX.md](./docs/rcs/MASTER-ASSET-INDEX.md) — **mandatory asset discovery guide** (units, enemies, PBR `MaterialVariant`s, MapKit/Kircholm/Bastion kits, textures, animations, gaps)
+- [docs/rcs/art-style-standard.md](./docs/rcs/art-style-standard.md) — locked faceted low-poly R6 visual standard (scale, palette, PBR calibration, QA gate)
+- [assets/asset-registry.json](./assets/asset-registry.json) — machine-readable registry of all disk + Studio assets and `rbxassetid://` IDs
 - [src/](./src) — game code (shared / server / client)
 - [tools/port-rcs.ps1](./tools/port-rcs.ps1) — re-runs this port from a fresh RCS clone

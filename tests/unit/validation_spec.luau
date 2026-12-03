@@ -88,8 +88,8 @@ Harness.describe("Validation.validate", function()
 		Harness.expect(Validation.validate("SelectDifficulty", { difficulty = "hell" }, buildConfigs()).ok).toBeFalsey()
 	end)
 
-	Harness.it("accepts empty payloads for StartWave, EnterBuilding, RestartGame, GetGameState", function()
-		for _, remoteName in ipairs({ "StartWave", "EnterBuilding", "RestartGame", "GetGameState" }) do
+	Harness.it("accepts empty payloads for StartWave, SkipWave, EnterBuilding, RestartGame, GetGameState", function()
+		for _, remoteName in ipairs({ "StartWave", "SkipWave", "EnterBuilding", "RestartGame", "GetGameState" }) do
 			if not Validation.validate(remoteName, {}, buildConfigs()).ok then
 				Harness.fail(remoteName .. " with {} payload should be valid")
 			end
@@ -137,11 +137,28 @@ Harness.describe("Validation.validate", function()
 			.toContainError("buildNodes")
 	end)
 
+	Harness.it("accepts freeform PlaceUnit position and rejects out-of-range/NaN", function()
+		Harness.expect(Validation.validate("PlaceUnit", { unitId = "musketeer", position = { x = -12, y = 0, z = 30 } }, buildConfigs()).ok).toBeTruthy()
+		Harness.expect(Validation.validate("PlaceUnit", { unitId = "musketeer", position = { x = 0 / 0, y = 0, z = 0 } }, buildConfigs()).ok).toBeFalsey()
+		Harness.expect(Validation.validate("PlaceUnit", { unitId = "musketeer", position = { x = 5000, y = 0, z = 0 } }, buildConfigs()).ok).toBeFalsey()
+		Harness.expect(Validation.validate("PlaceUnit", { unitId = "musketeer", position = "bad" }, buildConfigs()).ok).toBeFalsey()
+	end)
+
+	Harness.it("validates SetTargetMode payloads", function()
+		Harness.expect(Validation.validate("SetTargetMode", { unitInstanceId = "u-1", targetMode = "strong" }, buildConfigs()).ok).toBeTruthy()
+		Harness.expect(Validation.validate("SetTargetMode", { unitInstanceId = "u-1", targetMode = "weakest" }, buildConfigs()).ok).toBeFalsey()
+		Harness.expect(Validation.validate("SetTargetMode", { unitInstanceId = "", targetMode = "first" }, buildConfigs()).ok).toBeFalsey()
+	end)
+
 	Harness.it("exports individual validators and the canonical name list", function()
-		Harness.expect(Validation.validatePlaceUnit({ unitId = "pikeman", nodeId = "n2" }, buildConfigs()).ok).toBeTruthy()
+		Harness.expect(Validation.validatePlaceUnit({ unitId = "musketeer", nodeId = "n2" }, buildConfigs()).ok).toBeTruthy()
 		Harness.expect(contains(Validation.RemoteNames, "PlaceUnit")).toBeTruthy()
+		Harness.expect(contains(Validation.RemoteNames, "SetTargetMode")).toBeTruthy()
+		Harness.expect(contains(Validation.RemoteNames, "SelectMap")).toBeTruthy()
+		Harness.expect(contains(Validation.RemoteNames, "SummonUnit")).toBeTruthy()
 		Harness.expect(contains(Validation.RemoteNames, "RestartGame")).toBeTruthy()
+		Harness.expect(contains(Validation.RemoteNames, "SkipWave")).toBeTruthy()
 		Harness.expect(contains(Validation.RemoteNames, "GetGameState")).toBeTruthy()
-		Harness.expect(#Validation.RemoteNames).toBe(10)
+		Harness.expect(#Validation.RemoteNames).toBe(15)
 	end)
 end)

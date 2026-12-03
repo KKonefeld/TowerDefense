@@ -1,0 +1,121 @@
+[
+  {
+    "name": "SM_GabionBattery1605",
+    "file": "SM_GabionBattery1605.glb",
+    "tris": 1192,
+    "studs": [
+      6.2,
+      1.98,
+      2.98
+    ],
+    "kb": 70.4,
+    "materials": [
+      "M_FascineBrush",
+      "M_RopeHemp",
+      "M_WickerHazel",
+      "M_DarkTimber",
+      "M_DarkIron",
+      "M_LivonianSoil"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_FascineSandbagWall1605",
+    "file": "SM_FascineSandbagWall1605.glb",
+    "tris": 1156,
+    "studs": [
+      6.8,
+      1.82,
+      2.39
+    ],
+    "kb": 81.1,
+    "materials": [
+      "M_FascineBrush",
+      "M_DarkTimber",
+      "M_RopeHemp",
+      "M_LinenSandbag",
+      "M_LinenDark"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_PolishFieldCannon1605",
+    "file": "SM_PolishFieldCannon1605.glb",
+    "tris": 1296,
+    "studs": [
+      2.92,
+      5.68,
+      2.41
+    ],
+    "kb": 93.1,
+    "materials": [
+      "M_CastBronze",
+      "M_GoldTrim",
+      "M_OakWood",
+      "M_DarkIron",
+      "M_DarkTimber",
+      "M_Horsehair"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_GlacisFraiseStakes1605",
+    "file": "SM_GlacisFraiseStakes1605.glb",
+    "tris": 392,
+    "studs": [
+      6.4,
+      3.81,
+      1.82
+    ],
+    "kb": 27.5,
+    "materials": [
+      "M_DarkTimber",
+      "M_OakWood"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_BastionPowderShelter1605",
+    "file": "SM_BastionPowderShelter1605.glb",
+    "tris": 708,
+    "studs": [
+      5.0,
+      4.07,
+      3.97
+    ],
+    "kb": 49.5,
+    "materials": [
+      "M_DarkTimber",
+      "M_OakWood",
+      "M_CedarShingle",
+      "M_FascineBrush",
+      "M_DarkIron"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_HetmanBastionBanner1605",
+    "file": "SM_HetmanBastionBanner1605.glb",
+    "tris": 352,
+    "studs": [
+      1.6,
+      3.98,
+      10.25
+    ],
+    "kb": 29.3,
+    "materials": [
+      "M_DarkTimber",
+      "M_OakWood",
+      "M_GoldTrim",
+      "M_PLCCrimson",
+      "M_Horsehair"
+    ],
+    "qa_pass": true,
+    "errors": []
+  }
+]

@@ -1,38 +1,33 @@
 --[[
 	Remotes.luau — remote name constants + createRemotes() (runtime-shared).
 	This is the ONLY module allowed to touch ReplicatedStorage / RemoteEvent /
-	RemoteFunction. The SERVER calls createRemotes() once at boot (server
-	authority); it builds a `Remotes` folder in ReplicatedStorage with one
-	RemoteEvent per action and one RemoteFunction for GetGameState.
-	Clients never create remotes — they resolve them by name:
-		local ReplicatedStorage = game:GetService("ReplicatedStorage")
-		local remotes = ReplicatedStorage:WaitForChild("Remotes")
-		local placeUnit = remotes:WaitForChild("PlaceUnit")
-	Names are single-sourced in engine/Validation (pure) so headless tests,
-	RemoteHandlers and this module share the same contract strings.
+	RemoteFunction.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Validation = require(script.Parent.engine.Validation)
 
--- Client → Server (RemoteEvents) and the one RemoteFunction.
 local ClientToServerEvents = {
 	"SelectFaction",
 	"SelectDifficulty",
 	"EnterBuilding",
 	"StartWave",
+	"SkipWave",
 	"PlaceUnit",
 	"UpgradeUnit",
 	"SellUnit",
+	"SetTargetMode",
 	"ToggleSpeed",
 	"RestartGame",
+	"SummonUnit",
+	"SelectMode",
+	"SelectMap",
 }
 
 local ClientToServerFunctions = {
 	"GetGameState",
 }
 
--- Server → Client broadcasts (RemoteEvents).
 local ServerToClientEvents = {
 	"PhaseChanged",
 	"WaveChanged",
@@ -41,11 +36,15 @@ local ServerToClientEvents = {
 	"UnitPlaced",
 	"UnitUpgraded",
 	"UnitSold",
+	"TargetModeChanged",
+	"UnitFired",
 	"GameResult",
 	"SpeedChanged",
+	"UnitUnlocked",
+	"SummonResult",
+	"VoteUpdated",
 }
 
--- Builds (or fully replaces) the ReplicatedStorage/Remotes folder.
 function createRemotes()
 	local existing = ReplicatedStorage:FindFirstChild("Remotes")
 	if existing then
@@ -73,7 +72,6 @@ function createRemotes()
 	return folder
 end
 
--- Flat name map for RemoteHandlers / RemoteClient ergonomics.
 local Names = {}
 for _, name in ipairs(Validation.RemoteNames) do
 	Names[name] = name

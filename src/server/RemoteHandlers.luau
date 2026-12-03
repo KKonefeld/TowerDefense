@@ -1,25 +1,11 @@
 --[[
 	RemoteHandlers.luau — connects and validates every remote (server).
-	Two-layer validation per the plan:
+	Two-layer validation:
 	  1. pure Validation.luau for payload shape + config membership,
-	  2. state predicates here (phase, node occupancy, ownerId == sender,
-	     affordability from the server ledger).
-	Every invalid request is rejected silently and never mutates state.
-	Phase checks (§5 table):
-	  SelectFaction / SelectDifficulty / EnterBuilding → Lobby
-	  StartWave / PlaceUnit → Building
-	  UpgradeUnit → Building | Defending | Intermission
-	  SellUnit → Building | Intermission
-	  ToggleSpeed → anytime (multiplier in speedMultiplierTiers, layer 1; per-player cooldown in BalanceConfig)
-	  RestartGame → Victory | Defeat
-	  GetGameState → read-only snapshot (per-player throttle interval in BalanceConfig)
-	Join gate: PlaceUnit / StartWave / RestartGame additionally require the
-	ledger to exist and ledger.joined == true (set by EnterBuilding, which
-	also grants startingManpower). Spectators cannot place, start waves or
-	reset the game.
+	  2. state predicates + PlacementValidator here (phase, node occupancy
+	     or freeform terrain clearance, ownership, affordability, unlock).
 ]]
 
--- Dual-environment require: Roblox (ModuleScript tree) vs Lune (file paths).
 local function requirePath(relative)
 	if script ~= nil then
 		local node
@@ -45,40 +31,118 @@ end
 
 local Validation = requirePath("shared/engine/Validation")
 local EconomyMath = requirePath("shared/engine/EconomyMath")
+local PlacementValidator = requirePath("shared/engine/PlacementValidator")
 
 local RemoteHandlers = {}
 
 local configs
 local services
+local remotes
 local gameLoop
 local playerData
 local economyService
 local unitService
 local waveRunner
+local mapLoader
+local unlockService
 
--- Per-player server-side rate-limit state (UserId string keys).
 local toggleSpeedLastCall = {}
 local gameStateLastCall = {}
 local gameStateCache = {}
 
+local speedVote = { target = nil, voters = {} }
+local startWaveVote = { voters = {} }
+local skipWaveVote = { voters = {} }
+
 local ALLOWED_PHASES = {
+	PlaceUnit = { Building = true, Defending = true, Intermission = true },
 	UpgradeUnit = { Building = true, Defending = true, Intermission = true },
-	SellUnit = { Building = true, Intermission = true },
+	SellUnit = { Building = true, Defending = true, Intermission = true },
+	SetTargetMode = { Building = true, Defending = true, Intermission = true },
 }
 
 local HANDLERS = {}
 
+local function getActiveCount()
+	if playerData.getActiveLedgers ~= nil then
+		return #playerData.getActiveLedgers()
+	end
+	return 1
+end
+
+local function getRequiredVotes()
+	local count = math.max(1, getActiveCount())
+	if count <= 1 then
+		return 1
+	end
+	local ratio = configs.balance.voteMajorityRatio or 0.5
+	return math.min(count, math.floor(count * ratio) + 1)
+end
+
+local function countVotes(voters)
+	local n = 0
+	for userId, voted in pairs(voters) do
+		if voted then
+			if playerData.getLedgerByUserId ~= nil then
+				local l = playerData.getLedgerByUserId(userId)
+				if l ~= nil and l.joined == true then
+					n += 1
+				end
+			else
+				n += 1
+			end
+		end
+	end
+	return n
+end
+
+local function broadcastVote(kind, target, count, required)
+	if remotes ~= nil and remotes.VoteUpdated ~= nil and remotes.VoteUpdated.FireAllClients ~= nil then
+		remotes.VoteUpdated:FireAllClients({
+			kind = kind,
+			target = target,
+			votes = count,
+			required = required,
+		})
+	end
+end
+
+local function clearWaveVotes()
+	local req = getRequiredVotes()
+	if next(startWaveVote.voters) ~= nil then
+		startWaveVote = { voters = {} }
+		broadcastVote("startWave", nil, 0, req)
+	end
+	if next(skipWaveVote.voters) ~= nil then
+		skipWaveVote = { voters = {} }
+		broadcastVote("skipWave", nil, 0, req)
+	end
+end
+
+local function clearSpeedVote()
+	if speedVote.target ~= nil or next(speedVote.voters) ~= nil then
+		speedVote = { target = nil, voters = {} }
+		broadcastVote("speed", nil, 0, getRequiredVotes())
+	end
+end
+
 function RemoteHandlers.init(cfgs, deps)
 	configs = cfgs
 	services = deps
+	remotes = deps.remotes
 	gameLoop = deps.gameLoop
 	playerData = deps.playerData
 	economyService = deps.economyService
 	unitService = deps.unitService
 	waveRunner = deps.waveRunner
+	mapLoader = deps.mapLoader
+	unlockService = deps.unlockService
 	toggleSpeedLastCall = {}
 	gameStateLastCall = {}
 	gameStateCache = {}
+	speedVote = { target = nil, voters = {} }
+	startWaveVote = { voters = {} }
+	skipWaveVote = { voters = {} }
 	RemoteHandlers.connect(deps.remotes)
 end
 
@@ -90,7 +154,7 @@ HANDLERS.SelectFaction = function(player, payload)
 	end
 	local ledger = playerData.getLedger(player)
 	if ledger == nil or ledger.factionId ~= nil then
-		return -- already chosen; re-selection comes from RestartGame reset
+		return
 	end
 	playerData.setFaction(player, payload.factionId)
 end
@@ -102,6 +166,59 @@ HANDLERS.SelectDifficulty = function(player, payload)
 	playerData.setDifficulty(player, payload.difficulty)
 end
 
+HANDLERS.SelectMode = function(player, payload)
+	if gameLoop.getPhase() ~= "Lobby" then
+		return
+	end
+	playerData.setMode(player, payload.modeId)
+	if waveRunner.setMode ~= nil then
+		waveRunner.setMode(payload.modeId)
+	end
+end
+
+HANDLERS.SelectMap = function(player, payload)
+	if gameLoop.getPhase() ~= "Lobby" then
+		return
+	end
+	if mapLoader ~= nil and not mapLoader.selectMap(payload.mapId) then
+		return
+	end
+	if playerData.setMap ~= nil then
+		playerData.setMap(player, payload.mapId)
+	end
+	if waveRunner.setCurrentMap ~= nil then
+		waveRunner.setCurrentMap(payload.mapId)
+	end
+	if gameLoop.applyMap ~= nil then
+		gameLoop.applyMap(payload.mapId)
+	end
+end
+
+HANDLERS.SummonUnit = function(player)
+	local phase = gameLoop.getPhase()
+	if phase ~= "Lobby" and phase ~= "Intermission" then
+		return
+	end
+	if unlockService == nil then
+		return
+	end
+	local result = unlockService.summon(player)
+	if result == nil then
+		return
+	end
+	local broadcastPayload = {
+		unitId = result.unitId,
+		isDuplicate = result.isDuplicate,
+		refund = result.refund,
+	}
+	if remotes ~= nil and remotes.SummonResult ~= nil and remotes.SummonResult.FireClient ~= nil then
+		remotes.SummonResult:FireClient(player, broadcastPayload)
+	end
+	if not result.isDuplicate and remotes ~= nil and remotes.UnitUnlocked ~= nil and remotes.UnitUnlocked.FireClient ~= nil then
+		remotes.UnitUnlocked:FireClient(player, { unitId = result.unitId })
+	end
+end
+
 HANDLERS.EnterBuilding = function(player)
 	if gameLoop.getPhase() ~= "Lobby" then
 		return
@@ -110,12 +227,19 @@ HANDLERS.EnterBuilding = function(player)
 	if ledger == nil or ledger.factionId == nil then
 		return
 	end
+	if not ledger.joined and playerData.getActiveLedgers ~= nil and configs.balance.maxPlayers ~= nil then
+		if #playerData.getActiveLedgers() >= configs.balance.maxPlayers then
+			return
+		end
+	end
 	if ledger.difficulty == nil then
 		ledger.difficulty = configs.balance.defaultDifficultyId
 	end
-	-- Join gate: joining grants the starting manpower.
 	ledger.joined = true
 	ledger.manpower = configs.balance.startingManpower
+	if economyService.broadcastManpower ~= nil then
+		economyService.broadcastManpower(ledger)
+	end
 	gameLoop.enterBuilding(player)
 end
 
@@ -125,36 +249,102 @@ HANDLERS.StartWave = function(player)
 	end
 	local ledger = playerData.getLedger(player)
 	if ledger == nil or ledger.joined ~= true then
-		return -- spectators cannot start waves
+		return
 	end
-	local difficultyId = ledger.difficulty or configs.balance.defaultDifficultyId
-	gameLoop.startWave(difficultyId)
+	if waveRunner.canStartWave ~= nil and not waveRunner.canStartWave(ledger.difficulty) then
+		return
+	end
+	local userId = tostring(player.UserId)
+	startWaveVote.voters[userId] = true
+	local count = countVotes(startWaveVote.voters)
+	local required = getRequiredVotes()
+	if count >= required then
+		startWaveVote = { voters = {} }
+		broadcastVote("startWave", nil, 0, required)
+		local difficultyId = ledger.difficulty or configs.balance.defaultDifficultyId
+		gameLoop.startWave(difficultyId)
+	else
+		broadcastVote("startWave", nil, count, required)
+	end
 end
 
-HANDLERS.PlaceUnit = function(player, payload)
-	if gameLoop.getPhase() ~= "Building" then
+HANDLERS.SkipWave = function(player)
+	local phase = gameLoop.getPhase()
+	if phase ~= "Intermission" and phase ~= "Defending" then
 		return
 	end
 	local ledger = playerData.getLedger(player)
 	if ledger == nil or ledger.joined ~= true then
-		return -- spectators cannot place units
-	end
-	if unitService.isNodeOccupied(payload.nodeId) then
 		return
 	end
-	local unitConfig = configs.units[payload.unitId] -- existence + unlock checked in layer 1
+	local difficultyId = ledger.difficulty or configs.balance.defaultDifficultyId
+	if waveRunner.canCallNextWave ~= nil and not waveRunner.canCallNextWave(difficultyId) then
+		return
+	end
+	local userId = tostring(player.UserId)
+	skipWaveVote.voters[userId] = true
+	local count = countVotes(skipWaveVote.voters)
+	local required = getRequiredVotes()
+	if count >= required then
+		skipWaveVote = { voters = {} }
+		broadcastVote("skipWave", nil, 0, required)
+		if gameLoop.skipWave ~= nil then
+			gameLoop.skipWave(difficultyId)
+		end
+	else
+		broadcastVote("skipWave", nil, count, required)
+	end
+end
+
+HANDLERS.PlaceUnit = function(player, payload)
+	if ALLOWED_PHASES.PlaceUnit[gameLoop.getPhase()] == nil then
+		return
+	end
+	local ledger = playerData.getLedger(player)
+	if ledger == nil or ledger.joined ~= true then
+		return
+	end
+	local maxUnits = configs.balance.maxUnitsPerPlayer
+	if maxUnits ~= nil and ledger.units ~= nil and #ledger.units >= maxUnits then
+		return
+	end
+	local unitConfig = configs.units[payload.unitId]
+	if unlockService ~= nil then
+		if not unlockService.isUnlocked(player, payload.unitId) then
+			return
+		end
+	elseif unitConfig.unlock == nil or unitConfig.unlock.unlockedByDefault ~= true then
+		return
+	end
+
+	if payload.nodeId ~= nil then
+		if unitService.isNodeOccupied(payload.nodeId) then
+			return
+		end
+	elseif payload.position ~= nil then
+		local activeMap = (mapLoader ~= nil and mapLoader.getMapConfig ~= nil and mapLoader.getMapConfig())
+			or configs.maps[configs.defaultMapId]
+		local placedPositions = unitService.getPlacedPositions ~= nil and unitService.getPlacedPositions() or {}
+		local check = PlacementValidator.validatePosition(payload.position, activeMap, placedPositions, configs.balance)
+		if not check.ok then
+			return
+		end
+	else
+		return
+	end
+
 	local cost = unitConfig.cost
 	if not economyService.canAfford(player, cost) then
-		return -- forged funds rejected against the server ledger
+		return
 	end
 	if not economyService.spend(player, cost) then
 		return
 	end
-	local unitInstanceId = unitService.place(payload.unitId, payload.nodeId, player)
+	local unitInstanceId = unitService.place(payload.unitId, payload.nodeId, player, payload.position)
 	if unitInstanceId ~= nil then
 		playerData.addUnit(player, unitInstanceId)
 	else
-		economyService.refund(player, cost) -- defensive guard: never charge for a failed placement
+		economyService.refund(player, cost)
 	end
 end
 
@@ -167,7 +357,7 @@ HANDLERS.UpgradeUnit = function(player, payload)
 		return
 	end
 	if record.ownerId ~= tostring(player.UserId) then
-		return -- GUID ownership: only the owner may upgrade
+		return
 	end
 	local unitConfig = configs.units[record.unitId]
 	if unitConfig == nil then
@@ -186,6 +376,22 @@ HANDLERS.UpgradeUnit = function(player, payload)
 	unitService.upgrade(payload.unitInstanceId)
 end
 
+HANDLERS.SetTargetMode = function(player, payload)
+	if ALLOWED_PHASES.SetTargetMode[gameLoop.getPhase()] == nil then
+		return
+	end
+	local record = unitService.getUnit(payload.unitInstanceId)
+	if record == nil then
+		return
+	end
+	if record.ownerId ~= tostring(player.UserId) then
+		return
+	end
+	if unitService.setTargetMode ~= nil then
+		unitService.setTargetMode(payload.unitInstanceId, payload.targetMode)
+	end
+end
+
 HANDLERS.SellUnit = function(player, payload)
 	if ALLOWED_PHASES.SellUnit[gameLoop.getPhase()] == nil then
 		return
@@ -195,12 +401,12 @@ HANDLERS.SellUnit = function(player, payload)
 		return
 	end
 	if record.ownerId ~= tostring(player.UserId) then
-		return -- unowned (left player / sold) units cannot be sold
+		return
 	end
 	local unitConfig = configs.units[record.unitId]
 	local refund = EconomyMath.sellRefund(unitConfig, record.level)
-	local nodeId = unitService.sell(payload.unitInstanceId)
-	if nodeId ~= nil then
+	local freed = unitService.sell(payload.unitInstanceId)
+	if freed ~= nil then
 		playerData.removeUnit(player, payload.unitInstanceId)
 		if refund > 0 then
 			economyService.refund(player, refund)
@@ -209,17 +415,30 @@ HANDLERS.SellUnit = function(player, payload)
 end
 
 HANDLERS.ToggleSpeed = function(player, payload)
-	-- Any phase; tier membership already enforced in layer 1, and
-	-- GameLoop.setSpeed re-checks against BalanceConfig tiers. Per-player
-	-- cooldown (BalanceConfig) rejects spam before setSpeed runs.
+	local ledger = playerData.getLedger(player)
+	if ledger == nil or (playerData.getActiveLedgers ~= nil and ledger.joined ~= true) then
+		return
+	end
 	local userId = tostring(player.UserId)
 	local cooldown = configs.balance.toggleSpeedCooldown
 	local lastCall = toggleSpeedLastCall[userId]
 	if lastCall ~= nil and os.clock() - lastCall < cooldown then
 		return
 	end
-	if gameLoop.setSpeed(payload.multiplier) then
-		toggleSpeedLastCall[userId] = os.clock()
+	toggleSpeedLastCall[userId] = os.clock()
+
+	if speedVote.target ~= payload.multiplier then
+		speedVote = { target = payload.multiplier, voters = {} }
+	end
+	speedVote.voters[userId] = true
+	local count = countVotes(speedVote.voters)
+	local required = getRequiredVotes()
+	if count >= required then
+		speedVote = { target = nil, voters = {} }
+		broadcastVote("speed", nil, 0, required)
+		gameLoop.setSpeed(payload.multiplier)
+	else
+		broadcastVote("speed", payload.multiplier, count, required)
 	end
 end
 
@@ -230,7 +449,7 @@ HANDLERS.RestartGame = function(player)
 	end
 	local ledger = playerData.getLedger(player)
 	if ledger == nil or ledger.joined ~= true then
-		return -- spectators cannot reset the game
+		return
 	end
 	gameLoop.restart()
 end
@@ -240,7 +459,7 @@ HANDLERS.GetGameState = function(player)
 	local interval = configs.balance.gameStateThrottleInterval
 	local lastCall = gameStateLastCall[userId]
 	if lastCall ~= nil and os.clock() - lastCall < interval then
-		return gameStateCache[userId] -- serve the cached snapshot within the window
+		return gameStateCache[userId]
 	end
 	local ledger = playerData.getLedger(player)
 	local snapshot = {
@@ -252,25 +471,71 @@ HANDLERS.GetGameState = function(player)
 		isEndless = waveRunner.getIsEndless(),
 		difficulty = ledger.difficulty,
 		factionId = ledger.factionId,
+		mode = waveRunner.getMode ~= nil and waveRunner.getMode() or "story",
+		mapId = mapLoader ~= nil and mapLoader.getCurrentMapId ~= nil and mapLoader.getCurrentMapId() or configs.defaultMapId,
+		unlockedUnits = unlockService ~= nil and unlockService.getUnlockedUnitIds(player) or {},
 		units = unitService.getSnapshot(),
 		speed = gameLoop.getSpeed(),
+		maxPlayers = configs.balance.maxPlayers,
+		maxUnitsPerPlayer = configs.balance.maxUnitsPerPlayer,
+		activePlayers = getActiveCount(),
 	}
 	gameStateLastCall[userId] = os.clock()
 	gameStateCache[userId] = snapshot
 	return snapshot
 end
 
--- GameLoop.restart calls this so the GetGameState throttle never serves a
--- pre-restart snapshot after a reset.
+function RemoteHandlers.onPhaseChanged(_newPhase)
+	clearWaveVotes()
+end
+
+function RemoteHandlers.onPlayerRemoved(player)
+	local userId = tostring(player.UserId)
+	startWaveVote.voters[userId] = nil
+	skipWaveVote.voters[userId] = nil
+	speedVote.voters[userId] = nil
+
+	local req = getRequiredVotes()
+	if gameLoop.getPhase() == "Building" and next(startWaveVote.voters) ~= nil then
+		local count = countVotes(startWaveVote.voters)
+		if count >= req then
+			startWaveVote = { voters = {} }
+			broadcastVote("startWave", nil, 0, req)
+			gameLoop.startWave(configs.balance.defaultDifficultyId)
+		else
+			broadcastVote("startWave", nil, count, req)
+		end
+	end
+	if (gameLoop.getPhase() == "Intermission" or gameLoop.getPhase() == "Defending") and next(skipWaveVote.voters) ~= nil then
+		local count = countVotes(skipWaveVote.voters)
+		if count >= req and gameLoop.skipWave ~= nil then
+			skipWaveVote = { voters = {} }
+			broadcastVote("skipWave", nil, 0, req)
+			gameLoop.skipWave(configs.balance.defaultDifficultyId)
+		else
+			broadcastVote("skipWave", nil, count, req)
+		end
+	end
+	if speedVote.target ~= nil then
+		local count = countVotes(speedVote.voters)
+		if count >= req then
+			local target = speedVote.target
+			speedVote = { target = nil, voters = {} }
+			broadcastVote("speed", nil, 0, req)
+			gameLoop.setSpeed(target)
+		else
+			broadcastVote("speed", speedVote.target, count, req)
+		end
+	end
+end
+
 function RemoteHandlers.onGameReset()
 	gameStateLastCall = {}
 	gameStateCache = {}
+	clearWaveVotes()
+	clearSpeedVote()
 end
 
--- ---------- wiring ----------
-
--- Layer 1 (pure shape/membership) + layer 2 (state predicates) in one path.
--- Returns the handler result (GetGameState snapshot) or nil when rejected.
 function RemoteHandlers.dispatch(remoteName, player, payload)
 	local validation = Validation.validate(remoteName, payload, configs)
 	if not validation.ok then
@@ -283,11 +548,7 @@ function RemoteHandlers.dispatch(remoteName, player, payload)
 	return handler(player, payload)
 end
 
--- Connects all 19 remotes in the Remotes folder (9 inbound events, the
--- GetGameState function, and 9 broadcast events used by the services).
 function RemoteHandlers.connect(remotesFolder)
-	-- In Studio (dev), surface handler errors as warnings instead of
-	-- swallowing them silently (still never propagates to the client).
 	local isDev = false
 	if game ~= nil then
 		local runService = game:GetService("RunService")
@@ -300,20 +561,20 @@ function RemoteHandlers.connect(remotesFolder)
 		end
 		if remote:IsA("RemoteFunction") then
 			remote.OnServerInvoke = function(player, payload)
-				local ok, result = pcall(RemoteHandlers.dispatch, remoteName, player, payload or {})
-				if ok then
-					return result
+				local ok, result = pcall(RemoteHandlers.dispatch, remoteName, player, payload)
+				if not ok then
+					if isDev then
+						warn("[TowerDefense] " .. remoteName .. " handler error: " .. tostring(result))
+					end
+					return nil
 				end
-				if isDev then
-					warn("[TowerDefense] RemoteHandlers." .. remoteName .. " error: " .. tostring(result))
-				end
-				return nil
+				return result
 			end
 		elseif remote:IsA("RemoteEvent") then
 			remote.OnServerEvent:Connect(function(player, payload)
-				local ok, result = pcall(RemoteHandlers.dispatch, remoteName, player, payload)
+				local ok, err = pcall(RemoteHandlers.dispatch, remoteName, player, payload)
 				if not ok and isDev then
-					warn("[TowerDefense] RemoteHandlers." .. remoteName .. " error: " .. tostring(result))
+					warn("[TowerDefense] " .. remoteName .. " handler error: " .. tostring(err))
 				end
 			end)
 		end

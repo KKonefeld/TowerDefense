@@ -1,18 +1,7 @@
 --[[
 	WaveRunner.luau — wave scheduling + clear detection (server).
-	Story waves come from WavesConfig.Maps[mapId].waves with exact
-	spawns (enemyId/count/interval/delay); difficulty stat scaling happens
-	at spawn time via WaveMath.applyScaling. When endless.enabled is true,
-	waves past the story list are generated with WaveMath.generateEndlessWave.
-	Clear detection: every scheduled spawn has spawned AND every wave enemy
-	is dead/leaked. On clear the wave bonus is credited equally to all
-	players (story: wave.rewardBonus; endless: WaveMath formula) and
-	GameLoop.onWaveCleared(isFinal) decides Intermission/Victory.
-	Spawns respect BalanceConfig.maxEnemiesAlive. Broadcasts WaveChanged
-	{waveNumber, totalWaves, isEndless} when a wave starts.
 ]]
 
--- Dual-environment require: Roblox (ModuleScript tree) vs Lune (file paths).
 local function requirePath(relative)
 	if script ~= nil then
 		local node
@@ -41,6 +30,8 @@ local EconomyMath = requirePath("shared/engine/EconomyMath")
 
 local WaveRunner = {}
 
+local DEFAULT_MODE = "story"
+
 local configs
 local services
 local enemyService
@@ -52,16 +43,10 @@ local mapWaves
 local storyWaves
 local endless
 local difficulties
+local mode = DEFAULT_MODE
 
 local waveNumber = 0
-local currentWave = nil
-local difficulty = nil
-local active = false
-local cleared = false
-local spawns = {}
-local spawnedThisWave = 0
-local expectedThisWave = 0
-local removedThisWave = 0
+local activeWaves = {}
 
 function WaveRunner.init(cfgs, deps)
 	configs = cfgs
@@ -71,27 +56,46 @@ function WaveRunner.init(cfgs, deps)
 	gameLoop = deps.gameLoop
 	remotes = deps.remotes
 
-	mapWaves = cfgs.waves[cfgs.defaultMapId]
+	mode = DEFAULT_MODE
+	WaveRunner.setCurrentMap(cfgs.defaultMapId)
+end
+
+function WaveRunner.setCurrentMap(mapId)
+	local mapWavesFor = configs.waves[mapId]
+	if mapWavesFor == nil then
+		mapWavesFor = configs.waves[configs.defaultMapId]
+	end
+	mapWaves = mapWavesFor
 	storyWaves = mapWaves.waves
 	endless = mapWaves.endless
 	difficulties = mapWaves.difficulties
 	WaveRunner.resetState()
 end
 
+function WaveRunner.setMode(modeId)
+	if modeId ~= "story" and modeId ~= "endless" then
+		return false
+	end
+	mode = modeId
+	return true
+end
+
+function WaveRunner.getMode()
+	return mode
+end
+
 function WaveRunner.resetState()
 	waveNumber = 0
-	currentWave = nil
-	difficulty = nil
-	active = false
-	cleared = false
-	spawns = {}
-	spawnedThisWave = 0
-	expectedThisWave = 0
-	removedThisWave = 0
+	activeWaves = {}
 end
 
 function WaveRunner.restart()
 	WaveRunner.resetState()
+end
+
+function WaveRunner.resetToDefaults()
+	mode = DEFAULT_MODE
+	WaveRunner.setCurrentMap(configs.defaultMapId)
 end
 
 function WaveRunner.getWaveNumber()
@@ -103,85 +107,109 @@ function WaveRunner.getTotalWaves()
 end
 
 function WaveRunner.isEndlessWaveNumber(number)
-	return number > #storyWaves
+	return mode == "endless" or number > #storyWaves
 end
 
 function WaveRunner.getIsEndless()
 	return WaveRunner.isEndlessWaveNumber(waveNumber)
 end
 
--- Number of enemies still queued by the active wave's schedulers (DevTests /
--- diagnostics).
 function WaveRunner.getPendingSpawnCount()
 	local pending = 0
-	for _, scheduler in ipairs(spawns) do
-		pending += scheduler.remaining
+	for _, entry in ipairs(activeWaves) do
+		for _, scheduler in ipairs(entry.spawns) do
+			pending += scheduler.remaining
+		end
 	end
 	return pending
 end
 
--- Pure pre-flight for GameLoop.startWave: would startWave succeed right
--- now? Checks the phase the caller is in (Building), the active flag,
--- difficulty resolution (requested id or BalanceConfig.defaultDifficultyId)
--- and next-wave availability (story or endless). Does not mutate state.
-function WaveRunner.canStartWave(difficultyId)
-	if active or gameLoop.getPhase() ~= "Building" then
-		return false
-	end
+local function hasNextWaveAvailable(difficultyId)
 	local selected = difficulties[difficultyId] or difficulties[configs.balance.defaultDifficultyId]
 	if selected == nil then
 		return false
+	end
+	if mode == "endless" then
+		return true
 	end
 	local nextWave = waveNumber + 1
 	return nextWave <= #storyWaves or endless.enabled
 end
 
--- Starts the next wave. Caller (GameLoop) has already moved the phase to
--- Defending. difficultyId resolves against the default map's difficulties;
--- unknown ids fall back to BalanceConfig.defaultDifficultyId (warn on
--- misconfig when even that entry is missing).
-function WaveRunner.startWave(difficultyId)
-	if active or gameLoop.getPhase() ~= "Defending" then
+function WaveRunner.canStartWave(difficultyId)
+	if #activeWaves > 0 or gameLoop.getPhase() ~= "Building" then
 		return false
 	end
+	return hasNextWaveAvailable(difficultyId)
+end
 
+function WaveRunner.canCallNextWave(difficultyId)
+	local phase = gameLoop.getPhase()
+	if phase ~= "Building" and phase ~= "Intermission" and phase ~= "Defending" then
+		return false
+	end
+	return hasNextWaveAvailable(difficultyId)
+end
+
+local function towerScalingEndless()
+	if endless.startWave == 1 then
+		return endless
+	end
+	local adjusted = {}
+	for key, value in pairs(endless) do
+		adjusted[key] = value
+	end
+	adjusted.startWave = 1
+	return adjusted
+end
+
+local function enqueueWave(difficultyId)
 	local selected = difficulties[difficultyId] or difficulties[configs.balance.defaultDifficultyId]
 	if selected == nil then
-		warn("[TowerDefense] WaveRunner: difficulty misconfig — '" .. tostring(difficultyId)
-			.. "' and default '" .. tostring(configs.balance.defaultDifficultyId)
-			.. "' are both missing from the map's difficulties")
 		return false
 	end
 
 	waveNumber += 1
+	local waveConfig
 	local isEndlessWave = false
-	if waveNumber <= #storyWaves then
-		currentWave = storyWaves[waveNumber]
+	local waveEndlessView = endless
+	if mode == "endless" then
+		waveConfig = WaveMath.generateTowerWave(storyWaves[1], waveNumber, endless)
+		isEndlessWave = true
+		waveEndlessView = towerScalingEndless()
+	elseif waveNumber <= #storyWaves then
+		waveConfig = storyWaves[waveNumber]
 	elseif endless.enabled then
-		currentWave = WaveMath.generateEndlessWave(storyWaves[#storyWaves], waveNumber, endless)
+		waveConfig = WaveMath.generateEndlessWave(storyWaves[#storyWaves], waveNumber, endless)
 		isEndlessWave = true
 	else
 		waveNumber -= 1
 		return false
 	end
 
-	difficulty = selected
-	active = true
-	cleared = false
-	spawns = {}
-	spawnedThisWave = 0
-	expectedThisWave = 0
-	removedThisWave = 0
-
-	for _, spawnConfig in ipairs(currentWave.spawns) do
+	local spawns = {}
+	local expected = 0
+	for _, spawnConfig in ipairs(waveConfig.spawns) do
 		table.insert(spawns, {
 			enemyId = spawnConfig.enemyId,
 			interval = spawnConfig.interval,
 			remaining = spawnConfig.count,
 			timer = spawnConfig.delay or 0,
 		})
-		expectedThisWave += spawnConfig.count
+		expected += spawnConfig.count
 	end
+
+	table.insert(activeWaves, {
+		waveNumber = waveNumber,
+		waveConfig = waveConfig,
+		difficulty = selected,
+		endlessView = waveEndlessView,
+		spawns = spawns,
+		spawned = 0,
+		expected = expected,
+		removed = 0,
+		cleared = false,
+	})
 
 	remotes.WaveChanged:FireAllClients({
 		waveNumber = waveNumber,
@@ -191,56 +219,75 @@ function WaveRunner.startWave(difficultyId)
 	return true
 end
 
--- EnemyService notification: only wave-attributed enemies count toward
--- clear detection (ad-hoc DevTests enemies do not).
-function WaveRunner.onEnemyRemoved(enemy, reason)
-	if not active then
+function WaveRunner.startWave(difficultyId)
+	if #activeWaves > 0 or gameLoop.getPhase() ~= "Defending" then
+		return false
+	end
+	return enqueueWave(difficultyId)
+end
+
+function WaveRunner.callNextWave(difficultyId)
+	if gameLoop.getPhase() ~= "Defending" then
+		return false
+	end
+	return enqueueWave(difficultyId)
+end
+
+function WaveRunner.onEnemyRemoved(enemy, _reason)
+	if #activeWaves == 0 then
 		return
 	end
-	if enemy.waveNumber == waveNumber then
-		removedThisWave += 1
+	for _, entry in ipairs(activeWaves) do
+		if entry.waveNumber == enemy.waveNumber then
+			entry.removed += 1
+			break
+		end
 	end
 end
 
 function WaveRunner.update(dt)
-	if not active or gameLoop.getPhase() ~= "Defending" then
+	if #activeWaves == 0 or gameLoop.getPhase() ~= "Defending" then
 		return
 	end
 
 	local maxEnemiesAlive = configs.balance.maxEnemiesAlive
-	for _, scheduler in ipairs(spawns) do
-		scheduler.timer -= dt
-		while scheduler.timer <= 0 and scheduler.remaining > 0 do
-			if enemyService.getAliveCount() >= maxEnemiesAlive then
-				break -- cap respected: retry on a later tick
+	for _, entry in ipairs(activeWaves) do
+		for _, scheduler in ipairs(entry.spawns) do
+			scheduler.timer -= dt
+			while scheduler.timer <= 0 and scheduler.remaining > 0 do
+				if enemyService.getAliveCount() >= maxEnemiesAlive then
+					break
+				end
+				enemyService.spawnEnemy(scheduler.enemyId, entry.difficulty, entry.waveNumber, entry.endlessView)
+				scheduler.remaining -= 1
+				entry.spawned += 1
+				scheduler.timer += scheduler.interval
 			end
-			enemyService.spawnEnemy(scheduler.enemyId, difficulty, waveNumber, endless)
-			scheduler.remaining -= 1
-			spawnedThisWave += 1
-			scheduler.timer += scheduler.interval
 		end
 	end
 
-	if cleared then
-		return
+	local clearedAny = false
+	for index = #activeWaves, 1, -1 do
+		local entry = activeWaves[index]
+		if not entry.cleared and entry.spawned >= entry.expected and entry.removed >= entry.spawned then
+			entry.cleared = true
+			clearedAny = true
+			local bonus = EconomyMath.waveClearBonus(entry.waveConfig, entry.waveNumber, endless)
+			if bonus > 0 then
+				economyService.creditWaveClearBonus(bonus)
+			end
+			table.remove(activeWaves, index)
+		end
 	end
-	local allSpawned = spawnedThisWave >= expectedThisWave
-	local allGone = removedThisWave >= spawnedThisWave
-	if allSpawned and allGone then
-		cleared = true
-		active = false
 
-		-- Drop in-flight projectiles: every wave-attributed target is gone.
+	if clearedAny and #activeWaves == 0 then
 		if services.unitService ~= nil and services.unitService.onWaveCleared ~= nil then
 			services.unitService.onWaveCleared()
 		end
-
-		local bonus = EconomyMath.waveClearBonus(currentWave, waveNumber, endless)
-		if bonus > 0 then
-			economyService.creditWaveClearBonus(bonus)
+		local isFinal = false
+		if mode ~= "endless" then
+			isFinal = waveNumber >= #storyWaves and endless.enabled == false
 		end
-
-		local isFinal = waveNumber >= #storyWaves and endless.enabled == false
 		gameLoop.onWaveCleared(isFinal)
 	end
 end

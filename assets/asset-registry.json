@@ -1,0 +1,165 @@
+{
+  "version": "2026-12-03",
+  "placeId": 127869345544101,
+  "scaleRule": "1 stud = 0.28 m (1:1 R6 Blender authorship; Studio runtime scaling applied on Model)",
+  "styleStandardDoc": "docs/rcs/art-style-standard.md",
+  "masterIndexDoc": "docs/rcs/MASTER-ASSET-INDEX.md",
+  "categories": {
+    "alliedUnits": {
+      "musketeer": {
+        "status": "ready",
+        "studioModels": ["musketeer", "musketeer_lvl1", "musketeer_lvl2", "musketeer_lvl3"],
+        "blend": "assets/models/musketeer_progression.blend",
+        "glbs": ["assets/models/musketeer_lvl1.glb", "assets/models/musketeer_lvl2.glb", "assets/models/musketeer_lvl3.glb"],
+        "modularDir": "assets/models/modular/musketeer/",
+        "modularCount": 42,
+        "portraitId": "rbxassetid://112101542648692",
+        "materialSet": ["KMK_WoolCoatCloth", "KMK_RoyalSilkDamask", "KMK_SuedeBuffLeather2", "KMK_BootHideLeather", "KMK_BurnishedArmorSteel", "KMK_ChasedBrassGold", "KMK_GunstockWalnut", "KMK_WolfFurTrim"]
+      },
+      "pikeman": {
+        "status": "ready",
+        "studioModels": ["pikeman", "pikeman_lvl1", "pikeman_lvl2", "pikeman_lvl3"],
+        "blend": "assets/models/pikeman_progression.blend",
+        "glbs": ["assets/models/pikeman_lvl1.glb", "assets/models/pikeman_lvl2.glb", "assets/models/pikeman_lvl3.glb", "assets/models/sarmatian_pikeman.glb"],
+        "modularDir": "assets/models/modular/pikeman/",
+        "modularCount": 32,
+        "portraitId": "rbxassetid://105624155008682",
+        "materialSet": ["KMK_WoolCoatCloth1", "KMK_RoyalSilkDamask1", "KMK_BootHideLeather1", "KMK_BurnishedArmorSteel1", "KMK_ChasedBrassGold", "KMK_GunstockWalnut1"]
+      },
+      "winged_hussar": {
+        "status": "partial_r15_accessories_only",
+        "studioModels": ["winged_hussar"],
+        "glbs": ["assets/models/hussar_wings.glb", "assets/models/hussar_szyszak_helmet.glb", "assets/models/hussar_lance.glb"],
+        "portraitId": "rbxassetid://115206554412875",
+        "missing": ["modular R6 character Lv1-3", "armored horse rig"]
+      },
+      "cannoneer": {
+        "status": "partial_r15_accessories_only",
+        "studioModels": ["cannoneer"],
+        "glbs": ["assets/models/plc_cannon_carriage.glb", "assets/models/sarmatian_delia_czapka.glb"],
+        "portraitId": "rbxassetid://135902075295972",
+        "missing": ["modular R6 gunner Lv1-3"]
+      },
+      "arbalestier": {
+        "status": "partial_r15_accessories_only",
+        "studioModels": ["arbalestier"],
+        "glbs": ["assets/models/steppe_arbalest.glb", "assets/models/SM_CossackPapakha.glb"],
+        "portraitId": "rbxassetid://81268035316105",
+        "missing": ["modular R6 arbalestier Lv1-3"]
+      },
+      "hajduk": {
+        "status": "partial_r15_accessories_only",
+        "studioModels": ["hajduk"],
+        "glbs": ["assets/models/sarmatian_delia_czapka.glb", "assets/models/SM_MusketWeapon.glb", "assets/models/SM_CossackSabre.glb"],
+        "portraitId": "rbxassetid://81744545225270",
+        "missing": ["modular R6 hajduk Lv1-3"]
+      },
+      "lisowczyk": {
+        "status": "partial_r15_accessories_only",
+        "studioModels": ["lisowczyk"],
+        "glbs": ["assets/models/SM_MusketWeapon.glb", "assets/models/SM_CossackPapakha.glb", "assets/models/hussar_szyszak_helmet.glb"],
+        "portraitId": "rbxassetid://79778816549056",
+        "missing": ["modular R6 rider Lv1-3", "light cavalry horse rig"]
+      }
+    },
+    "enemies": {
+      "manifest": "assets/models/modular/enemies/enemies_manifest.json",
+      "blend": "assets/models/enemies_lineup.blend",
+      "units": {
+        "raider":          { "status": "ready", "glb": "assets/models/enemy_raider.glb", "modularDir": "assets/models/modular/enemies/raider/", "modularCount": 13, "assetId": "rbxassetid://120197279420612" },
+        "skirmisher":      { "status": "ready", "glb": "assets/models/enemy_skirmisher.glb", "modularDir": "assets/models/modular/enemies/skirmisher/", "modularCount": 14, "assetId": "rbxassetid://93263323885055" },
+        "cossack_raider":  { "status": "ready", "glb": "assets/models/enemy_cossack_raider.glb", "modularDir": "assets/models/modular/enemies/cossack_raider/", "modularCount": 13, "assetId": "rbxassetid://125244199741536" },
+        "swedish_pikeman": { "status": "ready", "glb": "assets/models/enemy_swedish_pikeman.glb", "modularDir": "assets/models/modular/enemies/swedish_pikeman/", "modularCount": 14, "assetId": "rbxassetid://120109459022589" },
+        "heavy":           { "status": "ready", "glb": "assets/models/enemy_heavy.glb", "modularDir": "assets/models/modular/enemies/heavy/", "modularCount": 12, "assetId": "rbxassetid://110737867344185" },
+        "boss":            { "status": "ready", "glb": "assets/models/enemy_boss.glb", "modularDir": "assets/models/modular/enemies/boss/", "modularCount": 13, "assetId": "rbxassetid://138780395056287" }
+      }
+    },
+    "studioPbrMaterialVariants": {
+      "location": "MaterialService.AssistantMaterials",
+      "studsPerTile": 1.6,
+      "families": {
+        "KMK_WoolCoatCloth":       { "baseMaterial": "Fabric",  "variants": ["KMK_WoolCoatCloth", "KMK_WoolCoatCloth1", "KMK_WoolCoatCloth2", "KMK_WoolCoatCloth3"] },
+        "KMK_RoyalSilkDamask":     { "baseMaterial": "Fabric",  "variants": ["KMK_RoyalSilkDamask", "KMK_RoyalSilkDamask1", "KMK_RoyalSilkDamask2", "KMK_RoyalSilkDamask3"] },
+        "KMK_SuedeBuffLeather":    { "baseMaterial": "Leather", "variants": ["KMK_SuedeBuffLeather", "KMK_SuedeBuffLeather1", "KMK_SuedeBuffLeather2", "KMK_SuedeBuffLeather3"] },
+        "KMK_BootHideLeather":     { "baseMaterial": "Leather", "variants": ["KMK_BootHideLeather", "KMK_BootHideLeather1", "KMK_BootHideLeather2", "KMK_BootHideLeather3"] },
+        "KMK_BurnishedArmorSteel": { "baseMaterial": "Metal",   "variants": ["KMK_BurnishedArmorSteel", "KMK_BurnishedArmorSteel1", "KMK_BurnishedArmorSteel2", "KMK_BurnishedArmorSteel3"] },
+        "KMK_BlackenedPlateIron":  { "baseMaterial": "Metal",   "variants": ["KMK_BlackenedPlateIron", "KMK_BlackenedPlateIron1", "KMK_BlackenedPlateIron2", "KMK_BlackenedPlateIron3"] },
+        "KMK_ChasedBrassGold":     { "baseMaterial": "Metal",   "variants": ["KMK_ChasedBrassGold", "KMK_ChasedBrassGold1", "KMK_ChasedBrassGold2", "KMK_ChasedBrassGold3"] },
+        "KMK_GunstockWalnut":      { "baseMaterial": "Wood",    "variants": ["KMK_GunstockWalnut", "KMK_GunstockWalnut1", "KMK_GunstockWalnut2", "KMK_GunstockWalnut3"] },
+        "KMK_WolfFurTrim":         { "baseMaterial": "Fabric",  "variants": ["KMK_WolfFurTrim", "KMK_WolfFurTrim1", "KMK_WolfFurTrim2", "KMK_WolfFurTrim3"] }
+      }
+    },
+    "scenery": {
+      "studioMapKitLocation": "ServerStorage.MapKit",
+      "studioMapKitModels": [
+        "KMK_AutumnBrackenShrub1605", "KMK_BastionPowderShelter1605", "KMK_BattlefieldDebris",
+        "KMK_BirchCluster", "KMK_BoulderMoss", "KMK_CampaignTent", "KMK_CoveredWagon",
+        "KMK_DaugavaBarge", "KMK_FascineSandbagWall1605", "KMK_FieldStoneCairn1605",
+        "KMK_GabionBattery1605", "KMK_GlacisFraiseStakes1605", "KMK_HarvestHaystack1605",
+        "KMK_HetmanBastionBanner1605", "KMK_HetmanMapTable", "KMK_HetmanPavilion",
+        "KMK_HussarWeaponRack", "KMK_KircholmChapel", "KMK_KircholmStreamBridge1605",
+        "KMK_LivonianCottage", "KMK_LivonianJuniperBush1605", "KMK_LivonianRyeField1605",
+        "KMK_PLCBanner1605", "KMK_PalisadeGatehouse", "KMK_PalisadeWallSeg",
+        "KMK_PineCluster", "KMK_PolishFieldCannon1605", "KMK_RiverCribPier",
+        "KMK_RoadsideMilestone1605", "KMK_SplitRailFence1605", "KMK_SwedishLandingSkiff1605",
+        "KMK_SwedishSupplyBarge1605", "KMK_WattleHurdleFence1605"
+      ],
+      "kircholmPropsManifest": "assets/models/kircholm/kircholm_props_manifest.json",
+      "kircholmAssetIds": {
+        "SK_PLCBanner1605": "rbxassetid://121712183708634",
+        "SM_SplitRailFence1605": "rbxassetid://81643792886675",
+        "SM_WattleHurdleFence1605": "rbxassetid://74318819062276",
+        "SM_FieldStoneCairn1605": "rbxassetid://112079155640517",
+        "SM_RoadsideMilestone1605": "rbxassetid://74705811236717",
+        "SM_LivonianRyeField1605": "rbxassetid://117228894022534",
+        "SM_HarvestHaystack1605": "rbxassetid://72977244849327",
+        "SM_LivonianJuniperBush1605": "rbxassetid://114700689076985",
+        "SM_AutumnBrackenShrub1605": "rbxassetid://136678418596663",
+        "SM_KircholmStreamBridge1605": "rbxassetid://137695441298790",
+        "SM_SwedishSupplyBarge1605": "rbxassetid://126123822646342",
+        "SM_SwedishLandingSkiff1605": "rbxassetid://75703147927976",
+        "SM_GabionBattery1605": "rbxassetid://77204386946794",
+        "SM_FascineSandbagWall1605": "rbxassetid://115349854263297",
+        "SM_GlacisFraiseStakes1605": "rbxassetid://117301356820056",
+        "SM_BastionPowderShelter1605": "rbxassetid://137449916645234",
+        "SM_HetmanBastionBanner1605": "rbxassetid://94441257076508",
+        "SM_PolishFieldCannon1605": "rbxassetid://128881579272188",
+        "SM_PalisadeWallModule": "rbxassetid://130280385537921",
+        "SM_PLCPalisadeGatehouse": "rbxassetid://80470291844216",
+        "SM_KircholmChapel": "rbxassetid://72655371251957",
+        "SM_HetmanCommandTent": "rbxassetid://105029161237811",
+        "SM_HetmanMapTable": "rbxassetid://97376619072563",
+        "SM_LivonianCottage": "rbxassetid://97869926060738",
+        "SM_HussarWeaponRack": "rbxassetid://102290066028367",
+        "SM_DaugavaRiverBarge": "rbxassetid://72791897135932",
+        "SM_RiverStonePier": "rbxassetid://117331319930588",
+        "SM_LivonianPineCluster": "rbxassetid://102467929126684",
+        "SM_AutumnBirchCluster": "rbxassetid://132492034837452",
+        "SM_ErraticBoulderCluster": "rbxassetid://83796560353387",
+        "SM_BattlefieldDebris": "rbxassetid://80116470274981"
+      },
+      "generalBlenderGlbs": [
+        "assets/models/cheval_de_frise.glb", "assets/models/tabor_war_wagon.glb",
+        "assets/models/gabion_fascine_set.glb", "assets/models/ottoman_tugh_banner.glb",
+        "assets/models/plc_eagle_banner.glb", "assets/models/jasnagora_bastion_lantern.glb"
+      ],
+      "kircholmSceneryManifest": "assets/models/kircholm/kircholm_manifest.json",
+      "kircholmBastionManifest": "assets/models/kircholm/kircholm_bastion_manifest.json"
+    },
+    "vfxTextures": {
+      "musket_smoke": { "file": "assets/textures/vfx/musket_smoke.png", "assetId": "rbxassetid://90281344363085" },
+      "muzzle_flash": { "file": "assets/textures/vfx/muzzle_flash.png", "assetId": "rbxassetid://88102257032883" },
+      "cannon_blast": { "file": "assets/textures/vfx/cannon_blast.png", "assetId": "rbxassetid://78771929855149" },
+      "range_ring":   { "file": "assets/textures/vfx/range_ring.png",   "assetId": "rbxassetid://139909679557739" }
+    },
+    "animations": {
+      "PikemanIdle":     "rbxassetid://94487086205983",
+      "PikemanAttack":   "rbxassetid://101877466735166",
+      "MusketeerIdle":   "rbxassetid://126382182449003",
+      "MusketeerAttack": "rbxassetid://90465229966640",
+      "SoldierWalk":     "rbxassetid://79396213919261",
+      "MeleeStrike":     "rbxassetid://138821480147422",
+      "HeavyFire":       "rbxassetid://82362108595753"
+    }
+  }
+}

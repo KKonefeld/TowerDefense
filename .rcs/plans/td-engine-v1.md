@@ -11,9 +11,9 @@ swap mechanics, skins, and content **by editing shared config modules only**.
 
 Engine "works perfectly" means every one of these holds:
 
-- [ ] `lune run tests/run.luau` green (all headless unit tests pass, zero failures)
-- [ ] `rojo build -o TowerDefense.rbxlx` succeeds (structure gate — does not compile Luau)
-- [ ] Full game loop playable in Studio: Lobby → Building → Defending → Intermission → … → Victory/Defeat
+- [x] `lune run tests/run.luau` green (161 passed, 0 failed)
+- [ ] `rojo build -o TowerDefense.rbxlx` succeeds (structure gate — note: `TowerDefense.rbxlx` also holds v2 Studio additions ahead of `src/`, so sync `src/` before overwriting `TowerDefense.rbxlx`)
+- [ ] Full game loop playable in Studio: Lobby → Building → Defending → Intermission → … → Victory/Defeat (verified Lobby → Building → unit placement → Wave 1 Defending with kills/rewards in Studio)
 - [ ] Every client remote request rejected server-side when invalid (phase, funds, occupancy, ownership, unknown ids)
 - [ ] Endless mode runs to wave 10+ with monotonic difficulty, no crashes
 - [ ] Zero gameplay constants hardcoded in server/client code paths (all in shared config)
@@ -534,3 +534,25 @@ forge follow-up per AGENTS.md Feature chain: `/brief` → `/blueprint` → `/for
 - C8 projectile clearing on wave clear/restart
 - C10 dev warnings for swallowed handler errors
 - T1 Validation string length caps
+
+## 19. Runtime & Straight-Path Map Pass (2026-11-27)
+
+- **Boot script parenting fix:** `src/server/init.server.luau` (`local Server = script`) and `src/client/init.client.luau` (`script.*` instead of `script.Parent.*`) fixed so Rojo-compiled `Server` Script and `Client` LocalScript resolve their child modules in Roblox Studio.
+- **EnterBuilding economy sync:** `src/server/RemoteHandlers.luau` now calls `economyService.broadcastManpower(ledger)` when granting `startingManpower` on `EnterBuilding`.
+- **Character-following camera:** `src/client/Controllers/CameraController.luau` (and Studio copy) uses `Enum.CameraType.Custom` attached to `LocalPlayer.Character` (`Humanoid`) with `CameraMinZoomDistance = 8` and `CameraMaxZoomDistance = 150` so the camera follows the player character and supports native Roblox mouse-wheel zoom and right-drag orbit.
+- **Trimmed playable flow (single unit, no Lobby modal):** `UnitsConfig.luau` keeps only `musketeer` `unlockedByDefault = true` (`pikeman`/`cannoneer`/`winged_hussar` set to `false`; `validation_spec.luau` updated accordingly), `Shop.luau` renders a bottom-center unit dock without Summon Gate clutter, and `HUD.luau` hides `LobbyPanel` and auto-enters `Building` with `"plc"` + `defaultDifficultyId` on boot/restart.
+- **Rzeczpospolita UI theme & layout:** `Style.luau` updated with royal crimson/burgundy panels, burnished gold `UIStroke` borders, `UICorner` rounding, `Merriweather`/`GothamMedium` typography, and parchment ivory text; centered `AutomaticSize.X` top ribbon (`TopBar`) clears Roblox top-left chat, unit dock sits bottom-center (`ShopPanel`), and `StartWaveButton` sits bottom-right.
+- **Engine audit fixes:** `PlacementController.luau` sets `mouse.TargetFilter = player.Character` and `UnitSelectionController.luau` excludes `LocalPlayer.Character` in `Workspace:Raycast` so the player avatar never blocks placing or selecting towers.
+- **Multiplayer caps, 1/2 unit scale & voting:**
+  - `BalanceConfig.luau` defines `maxPlayers = 4`, `maxUnitsPerPlayer = 50`, and `voteMajorityRatio = 0.5` (validated by `Config.luau`), enforced server-side in `RemoteHandlers.luau` (`EnterBuilding` and `PlaceUnit`) and mirrored in `PlacementController.luau` / `HUD.luau` (`Towers: X/50`).
+  - `UnitsConfig.luau` & `SkinsConfig.luau` scale placed unit dimensions 2× smaller (1/2 height) than a standard Roblox player persona (`~2.4–2.7` studs tall; `UnitService.luau` projectile `0.4` studs).
+  - Multiplayer majority voting added for `ToggleSpeed`, `StartWave`, and new `SkipWave` remote (skip `Intermission` or call next overlapping wave early during `Defending` via `WaveRunner.callNextWave` / `GameLoop.skipWave`), broadcasting live vote counts via `VoteUpdated` (`1` active player resolves immediately).
+- **Basic straight-path grass map:** `src/shared/engine/config/MapsConfig.luau` (`kircholm1605`) simplified to a 160-stud straight path (`(-80,0,0) → (80,0,0)`) on grass with 6 flanking build nodes (`n1`–`n6`, 7 studs off centerline so even 8-range `pikeman` can reach the path).
+- **Baseplate Y-alignment in Studio:** `TowerDefense.rbxlx` `Workspace.Baseplate` repositioned to `(0, -10, 0)` (top at `y = 0`) so `MapLoader` parts (`y = 0.05..0.6`) sit above the baseplate instead of inside it.
+- **Repo vs `.rbxlx` sync note:** `TowerDefense.rbxlx` (matching `TowerDefense-v2.rbxlx`) contains v2 Studio additions (`chocim1621`, `Endless Tower`, `Summon Gate`) ahead of `src/` on disk; edits in this pass were applied both to `src/` (where applicable) and live in `TowerDefense.rbxlx` via Studio MCP + `save_place`.
+
+## 20. Kircholm 1605 First Map Build (2026-11-27)
+
+- **`MapsConfig.kircholm1605` (`src/` & `TowerDefense.rbxlx`):** Upgraded from the 2-waypoint straight baseline to the planned 6-waypoint West -> East S-curve (~232 studs, `y = -0.5..+0.5`) with 12 `5×1×5` build nodes (`n1`–`n9` ground flankers + elevated `n10`/`n11` ridge bastions at `y = 2` and `n12` riverbank knoll at `y = 1.5`), framing camera `(0, 85, 105)`.
+- **`MapLoader.luau` (`src/` & `TowerDefense.rbxlx`):** Unified 3D tilted path segments + rounded interior corner discs + `CanCollide = true` Grass `Floor` (`FLOOR_MARGIN = 75`) + elevated node pedestals (`nodeId .. "_Base"`) + deterministic `MapLoader.destroy()` cleanup + automatic cloning of `ServerStorage/Maps/<mapId>/Scenery` into `Workspace.Map`.
+- **Kircholm Scenery Assembly (`TowerDefense.rbxlx`):** Inserted, sanitized (stripped embedded scripts/welds/SpawnLocation/ThumbnailCamera, `CanQuery = false`, `Anchored = true`), and arranged 31 Creator Store kits in `ServerStorage/MapSceneryTemplates` and `ServerStorage/Maps/kircholm1605/Scenery` (213 scenery items, minimum node clearance `5.5` studs): West stream + Wooden Bridge, Daugava River + sandy bank + two docks + skiff + reeds + boulders, North Livonian pine/autumn birch woods + *chevaux-de-frise*, seamless stepped `CentralRidge` (`n10`/`n11`) + `Knoll` (`n12`) with sandbags/barrels/cannon, and East PLC palisade gatehouse + Crimson/Gold banners + inn + crimson/parchment tents + wagon + campfire. Lowered `Workspace.Baseplate` to `(0, -15, 0)` so stream dips and Daugava water never clip.

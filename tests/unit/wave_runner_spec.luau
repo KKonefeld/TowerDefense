@@ -285,3 +285,35 @@ Harness.describe("WaveRunner endless mode", function()
 		Harness.expect(WaveRunner.getPendingSpawnCount() > wave11Count).toBeTruthy()
 	end)
 end)
+
+Harness.describe("WaveRunner overlapping waves (callNextWave)", function()
+	Harness.it("allows calling wave 2 while wave 1 is active and clears only after both finish", function()
+		local world = newWorld()
+		WaveRunner.startWave("normal")
+		WaveRunner.update(1e9) -- spawn all 6 wave 1 raiders
+		Harness.expect(WaveRunner.callNextWave("normal")).toBeTruthy()
+		Harness.expect(WaveRunner.getWaveNumber()).toBe(2)
+		WaveRunner.update(1e9) -- spawn all 8 wave 2 raiders
+
+		-- Remove wave 1 enemies first: wave 2 is still alive so phase does not clear yet.
+		for _, record in ipairs(world.spawns) do
+			if record.waveNumber == 1 then
+				world.alive -= 1
+				WaveRunner.onEnemyRemoved(record, "death")
+			end
+		end
+		WaveRunner.update(0)
+		Harness.expect(#world.clears).toBe(0)
+
+		-- Remove wave 2 enemies: wave 2 bonus pays and onWaveCleared fires once.
+		for _, record in ipairs(world.spawns) do
+			if record.waveNumber == 2 then
+				world.alive -= 1
+				WaveRunner.onEnemyRemoved(record, "death")
+			end
+		end
+		WaveRunner.update(0)
+		Harness.expect(#world.clears).toBe(1)
+		Harness.expect(world.bonuses[#world.bonuses]).toBe(20)
+	end)
+end)

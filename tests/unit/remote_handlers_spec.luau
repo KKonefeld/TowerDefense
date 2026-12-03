@@ -163,19 +163,40 @@ local function newWorld(overrides)
 		getUnit = function(unitInstanceId)
 			return world.units[unitInstanceId]
 		end,
-		place = function(unitId, nodeId, player)
+		getPlacedPositions = function()
+			local list = {}
+			for _, rec in ipairs(world.unitList) do
+				if rec.position ~= nil then
+					table.insert(list, rec.position)
+				end
+			end
+			return list
+		end,
+		setTargetMode = function(unitInstanceId, mode)
+			local rec = world.units[unitInstanceId]
+			if rec == nil then
+				return false
+			end
+			rec.targetMode = mode
+			return true
+		end,
+		place = function(unitId, nodeId, player, positionOverride)
 			if overrides.placeReturnsNil then
 				return nil
 			end
 			world.nextUnitId += 1
 			local unitInstanceId = "unit-" .. tostring(world.nextUnitId)
-			world.occupied[nodeId] = true
+			if nodeId ~= nil then
+				world.occupied[nodeId] = true
+			end
 			local record = {
 				unitInstanceId = unitInstanceId,
 				unitId = unitId,
 				nodeId = nodeId,
+				position = positionOverride,
 				ownerId = player and tostring(player.UserId) or nil,
 				level = 1,
+				targetMode = "first",
 			}
 			world.units[unitInstanceId] = record
 			table.insert(world.unitList, record)
@@ -254,13 +275,35 @@ local function seedUnit(world, userId, overrides)
 end
 
 Harness.describe("RemoteHandlers phase enforcement", function()
-	Harness.it("rejects PlaceUnit while Defending without spending or placing", function()
-		local world = newWorld({ phase = "Defending" })
+	Harness.it("rejects PlaceUnit in Lobby without spending or placing", function()
+		local world = newWorld({ phase = "Lobby" })
 		RemoteHandlers.dispatch("PlaceUnit", world.owner, { unitId = "musketeer", nodeId = "n1" })
 		Harness.expect(#world.spends).toBe(0)
 		Harness.expect(#world.places).toBe(0)
 		Harness.expect(world.occupied["n1"]).toBeNil()
 		Harness.expect(world.ledgers[world.owner].manpower).toBe(250)
+	end)
+
+	Harness.it("allows freeform PlaceUnit on valid battlefield grass during Defending and rejects road/water overlap", function()
+		local world = newWorld({ phase = "Defending" })
+		-- On enemy road at (-75, 0, 15): rejected
+		RemoteHandlers.dispatch("PlaceUnit", world.owner, { unitId = "musketeer", position = { x = -75, y = 0, z = 15 } })
+		Harness.expect(#world.places).toBe(0)
+		-- On open field at (-75, 0, 35): accepted
+		RemoteHandlers.dispatch("PlaceUnit", world.owner, { unitId = "musketeer", position = { x = -75, y = 0, z = 35 } })
+		Harness.expect(#world.places).toBe(1)
+		-- Stacked right on top (-75, 0, 35): rejected
+		RemoteHandlers.dispatch("PlaceUnit", world.owner, { unitId = "pikeman", position = { x = -75.5, y = 0, z = 35 } })
+		Harness.expect(#world.places).toBe(1)
+	end)
+
+	Harness.it("allows SetTargetMode for owner and rejects intruder", function()
+		local world = newWorld({ phase = "Defending" })
+		local record = seedUnit(world, tostring(world.owner.UserId))
+		RemoteHandlers.dispatch("SetTargetMode", world.intruder, { unitInstanceId = record.unitInstanceId, targetMode = "strong" })
+		Harness.expect(record.targetMode).toBeNil()
+		RemoteHandlers.dispatch("SetTargetMode", world.owner, { unitInstanceId = record.unitInstanceId, targetMode = "strong" })
+		Harness.expect(record.targetMode).toBe("strong")
 	end)
 
 	Harness.it("rejects StartWave while in Lobby", function()
@@ -269,8 +312,8 @@ Harness.describe("RemoteHandlers phase enforcement", function()
 		Harness.expect(#world.startedWaves).toBe(0)
 	end)
 
-	Harness.it("rejects SellUnit while Defending", function()
-		local world = newWorld({ phase = "Defending" })
+	Harness.it("rejects SellUnit while Victory", function()
+		local world = newWorld({ phase = "Victory" })
 		local record = seedUnit(world, tostring(world.owner.UserId))
 		RemoteHandlers.dispatch("SellUnit", world.owner, { unitInstanceId = record.unitInstanceId })
 		Harness.expect(#world.refunds).toBe(0)
@@ -542,5 +585,110 @@ Harness.describe("RemoteHandlers placement refund guard", function()
 		Harness.expect(#world.refunds).toBe(1)
 		Harness.expect(world.refunds[1].amount).toBe(50) -- musketeer cost
 		Harness.expect(world.ledgers[world.owner].manpower).toBe(250)
+	end)
+end)
+
+Harness.describe("RemoteHandlers unit and player caps + multiplayer voting", function()
+	Harness.it("enforces maxUnitsPerPlayer (50) server-side before spending", function()
+		local world = newWorld({ phase = "Building", manpower = 5000 })
+		for index = 1, CONFIGS.balance.maxUnitsPerPlayer do
+			table.insert(world.ledgers[world.owner].units, "u-" .. tostring(index))
+		end
+		RemoteHandlers.dispatch("PlaceUnit", world.owner, { unitId = "musketeer", nodeId = "n1" })
+		Harness.expect(#world.spends).toBe(0)
+		Harness.expect(#world.places).toBe(0)
+		Harness.expect(world.ledgers[world.owner].manpower).toBe(5000)
+	end)
+
+	Harness.it("enforces maxPlayers (4) on EnterBuilding", function()
+		local world = newWorld({ phase = "Lobby" })
+		local active = {}
+		for i = 1, 4 do
+			local p = { UserId = 2000 + i }
+			world.ledgers[p] = { player = p, factionId = "plc", difficulty = "normal", joined = true, manpower = 250, units = {} }
+			table.insert(active, world.ledgers[p])
+		end
+		local extra = { UserId = 3001 }
+		world.ledgers[extra] = { player = extra, factionId = "plc", difficulty = "normal", joined = false, manpower = 0, units = {} }
+		RemoteHandlers.init(CONFIGS, {
+			gameLoop = {
+				getPhase = function() return world.phase end,
+				enterBuilding = function() world.enteredBuilding += 1 return true end,
+			},
+			playerData = {
+				getLedger = function(p) return world.ledgers[p] end,
+				getActiveLedgers = function() return active end,
+			},
+			economyService = {},
+			unitService = {},
+			waveRunner = {},
+			remotes = { FindFirstChild = function() return nil end },
+		})
+		RemoteHandlers.dispatch("EnterBuilding", extra, {})
+		Harness.expect(world.ledgers[extra].joined).toBeFalsey()
+		Harness.expect(world.enteredBuilding).toBe(0)
+	end)
+
+	Harness.it("requires majority vote in 4-player mode for ToggleSpeed, StartWave, and SkipWave", function()
+		local p1 = { UserId = 101 }
+		local p2 = { UserId = 102 }
+		local p3 = { UserId = 103 }
+		local p4 = { UserId = 104 }
+		local players = { p1, p2, p3, p4 }
+		local ledgers = {}
+		local active = {}
+		for _, p in ipairs(players) do
+			ledgers[p] = { player = p, factionId = "plc", difficulty = "normal", joined = true, manpower = 250, units = {} }
+			table.insert(active, ledgers[p])
+		end
+		local state = { phase = "Building", speed = 1, started = 0, skipped = 0, votes = {} }
+		RemoteHandlers.init(CONFIGS, {
+			gameLoop = {
+				getPhase = function() return state.phase end,
+				setSpeed = function(m) state.speed = m return true end,
+				startWave = function() state.started += 1 state.phase = "Defending" return true end,
+				skipWave = function() state.skipped += 1 return true end,
+			},
+			playerData = {
+				getLedger = function(p) return ledgers[p] end,
+				getLedgerByUserId = function(uid)
+					for p, l in pairs(ledgers) do
+						if tostring(p.UserId) == uid then return l end
+					end
+					return nil
+				end,
+				getActiveLedgers = function() return active end,
+			},
+			economyService = {},
+			unitService = {},
+			waveRunner = {
+				canStartWave = function() return true end,
+				canCallNextWave = function() return true end,
+			},
+			remotes = {
+				FindFirstChild = function() return nil end,
+				VoteUpdated = { FireAllClients = function(_, payload) table.insert(state.votes, payload) end },
+			},
+		})
+
+		-- 4 players: majority = 3/4.
+		RemoteHandlers.dispatch("ToggleSpeed", p1, { multiplier = 2 })
+		RemoteHandlers.dispatch("ToggleSpeed", p2, { multiplier = 2 })
+		Harness.expect(state.speed).toBe(1) -- 2/4 not enough
+		RemoteHandlers.dispatch("ToggleSpeed", p3, { multiplier = 2 })
+		Harness.expect(state.speed).toBe(2) -- 3/4 passes!
+
+		RemoteHandlers.dispatch("StartWave", p1, {})
+		RemoteHandlers.dispatch("StartWave", p2, {})
+		Harness.expect(state.started).toBe(0)
+		RemoteHandlers.dispatch("StartWave", p3, {})
+		Harness.expect(state.started).toBe(1)
+		Harness.expect(state.phase).toBe("Defending")
+
+		RemoteHandlers.dispatch("SkipWave", p1, {})
+		RemoteHandlers.dispatch("SkipWave", p2, {})
+		Harness.expect(state.skipped).toBe(0)
+		RemoteHandlers.dispatch("SkipWave", p3, {})
+		Harness.expect(state.skipped).toBe(1)
 	end)
 end)

@@ -1,17 +1,12 @@
 --[[
-	HUD.luau — Phase 4 client HUD (ScreenGui).
-	Every gameplay value shown here comes from server broadcasts or the
-	read-only GetGameState snapshot: Manpower (EconomyChanged), lives
-	(LivesChanged), wave (WaveChanged), phase (PhaseChanged), speed
-	(SpeedChanged), faction/difficulty (GetGameState). The client never
-	computes Manpower/lives/wave itself.
-	Lobby controls (faction/difficulty/Enter Building), Start Wave, the
-	speed toggle and the Victory/Defeat overlay with Restart are part of
-	this surface for the v1 manual checklist.
+	HUD.luau — Rzeczpospolita Crown HUD, War Council Lobby, Wave Alerts,
+	Speed Vote, Audio Mute Toggle, and Victory/Defeat Summary.
+	All gameplay values come strictly from server broadcasts & GetGameState.
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Engine = Shared:WaitForChild("engine")
@@ -24,8 +19,17 @@ local FactionsConfig = require(ConfigFolder:WaitForChild("FactionsConfig"))
 
 local RemoteClient = require(script.Parent.Parent.RemoteClient)
 local Style = require(script.Parent.Style)
+local CameraController = require(script.Parent.Parent.Controllers.CameraController)
+local AudioController = require(script.Parent.Parent.Controllers.AudioController)
 
 local HUD = {}
+local externalSyncHandler: ((string, string?, number?) -> ())? = nil
+
+local FEATURED_MAPS = {
+	{ id = "kircholm1605", sub = "S-Curve Brook" },
+	{ id = "kluszyn1610", sub = "Twin Village Lanes" },
+	{ id = "chocim1621", sub = "Dniester Siege" },
+}
 
 local function displayNumber(value)
 	if value == nil then
@@ -34,14 +38,14 @@ local function displayNumber(value)
 	return tostring(value)
 end
 
-local function difficultyDisplayName(difficultyId)
-	local mapWaves = WavesConfig.Maps[MapsConfig.defaultMapId]
+local function difficultyDisplayName(difficultyId, mapId)
+	local mapWaves = WavesConfig.Maps[mapId or MapsConfig.defaultMapId] or WavesConfig.Maps[MapsConfig.defaultMapId]
 	local difficulties = mapWaves ~= nil and mapWaves.difficulties or nil
 	local difficulty = difficulties ~= nil and difficulties[difficultyId] or nil
 	if difficulty ~= nil then
 		return difficulty.displayName
 	end
-	return difficultyId or "—"
+	return difficultyId or "Normal"
 end
 
 local function factionDisplayName(factionId)
@@ -49,7 +53,15 @@ local function factionDisplayName(factionId)
 	if faction ~= nil then
 		return faction.displayName
 	end
-	return factionId or "—"
+	return factionId or "Rzeczpospolita"
+end
+
+local function mapDisplayName(mapId)
+	local map = MapsConfig.Maps[mapId]
+	if map ~= nil then
+		return map.displayName
+	end
+	return mapId or "Kircholm 1605"
 end
 
 function HUD.start(snapshot)
@@ -61,31 +73,47 @@ function HUD.start(snapshot)
 	gui.DisplayOrder = 5
 	gui.Parent = playerGui
 
-	-- State mirrors server broadcasts only.
 	local phase = snapshot ~= nil and snapshot.phase or "Lobby"
-	local manpower = snapshot ~= nil and snapshot.manpower or nil
-	local lives = snapshot ~= nil and snapshot.lives or nil
+	local manpower = snapshot ~= nil and snapshot.manpower or 0
+	local lives = snapshot ~= nil and snapshot.lives or 20
 	local waveNumber = snapshot ~= nil and snapshot.waveNumber or 0
-	local totalWaves = snapshot ~= nil and snapshot.totalWaves or 0
-	local isEndless = false
+	local totalWaves = snapshot ~= nil and snapshot.totalWaves or 10
+	local isEndless = snapshot ~= nil and snapshot.isEndless == true or false
 	local speed = snapshot ~= nil and snapshot.speed or BalanceConfig.speedMultiplierTiers[1]
-	local selectedDifficulty = snapshot ~= nil and snapshot.difficulty or nil
-	local selectedFaction = snapshot ~= nil and snapshot.factionId or nil
+	local selectedDifficulty = snapshot ~= nil and snapshot.difficulty or BalanceConfig.defaultDifficultyId
+	local selectedFaction = snapshot ~= nil and snapshot.factionId or "plc"
+	local selectedMode = snapshot ~= nil and snapshot.mode or "story"
+	local selectedMapId = snapshot ~= nil and snapshot.mapId or MapsConfig.defaultMapId
 
-	-- Top bar.
+	local myUserId = Players.LocalPlayer and tostring(Players.LocalPlayer.UserId) or nil
+	local myUnits: { [string]: boolean } = {}
+	local myUnitCount = 0
+	for _, unit in ipairs(snapshot ~= nil and snapshot.units or {}) do
+		if myUserId ~= nil and unit.ownerId == myUserId and unit.id ~= nil then
+			myUnits[unit.id] = true
+			myUnitCount += 1
+		end
+	end
+	local speedVoteState = { target = nil, votes = 0, required = 1 }
+	local waveVoteState = { kind = nil, votes = 0, required = 1 }
+
+	-- Top Crown Ribbon
 	local topBar = Instance.new("Frame")
 	topBar.Name = "TopBar"
-	topBar.Size = UDim2.new(1, -24, 0, 44)
-	topBar.Position = UDim2.new(0, 12, 0, 12)
+	topBar.AnchorPoint = Vector2.new(0.5, 0)
+	topBar.Size = UDim2.new(0, 0, 0, 44)
+	topBar.AutomaticSize = Enum.AutomaticSize.X
+	topBar.Position = UDim2.new(0.5, -45, 0, 10)
 	topBar.BackgroundColor3 = Style.Colors.Panel
 	topBar.BorderSizePixel = 0
 	topBar.Parent = gui
+	Style.applyFrameTheme(topBar, 10, 2, Style.Colors.BorderGold)
 
 	local topLayout = Instance.new("UIListLayout")
 	topLayout.FillDirection = Enum.FillDirection.Horizontal
-	topLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	topLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	topLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-	topLayout.Padding = UDim.new(0, 24)
+	topLayout.Padding = UDim.new(0, 16)
 	topLayout.Parent = topBar
 
 	local topPadding = Instance.new("UIPadding")
@@ -93,109 +121,230 @@ function HUD.start(snapshot)
 	topPadding.PaddingRight = UDim.new(0, 16)
 	topPadding.Parent = topBar
 
-	local function makeTopLabel(name, initialText)
-		local label = Style.makeLabel(name, initialText)
-		label.Size = UDim2.new(0, 0, 0, 20)
+	local function makeTopLabel(name, initialText, color)
+		local label = Style.makeLabel(name, initialText, Style.FontSizes.Body, Style.Fonts.Heading)
+		label.Size = UDim2.new(0, 0, 0, 22)
 		label.AutomaticSize = Enum.AutomaticSize.X
+		if color ~= nil then
+			label.TextColor3 = color
+		end
 		label.Parent = topBar
 		return label
 	end
 
-	local phaseLabel = makeTopLabel("Phase", "Phase: Lobby")
-	local manpowerLabel = makeTopLabel("Manpower", "Manpower: —")
+	local mapLabel = makeTopLabel("Map", "Kircholm 1605", Style.Colors.Accent)
+	local manpowerLabel = makeTopLabel("Manpower", "Manpower: —", Style.Colors.Accent)
 	local livesLabel = makeTopLabel("Lives", "Lives: —")
-	local waveLabel = makeTopLabel("Wave", "Wave: 0/0")
-	local difficultyLabel = makeTopLabel("Difficulty", "Difficulty: —")
-	local factionLabel = makeTopLabel("Faction", "Faction: —")
+	local waveLabel = makeTopLabel("Wave", "Wave: 0/10")
+	local towersLabel = makeTopLabel("Towers", "Towers: 0/" .. tostring(BalanceConfig.maxUnitsPerPlayer))
+	local phaseLabel = makeTopLabel("Phase", "Phase: Lobby", Style.Colors.TextMuted)
+	local difficultyLabel = makeTopLabel("Difficulty", "Normal", Style.Colors.TextMuted)
+	local factionLabel = makeTopLabel("Faction", "Rzeczpospolita", Style.Colors.TextMuted)
+	factionLabel.Visible = false
 
-	-- Speed toggle (sibling of the top bar so the list layout never moves it).
+	-- Speed toggle + Audio mute + Unit Gallery (top-right corner)
+	local galleryButton = Style.makeButton("GalleryButton", "UNITS [G]")
+	galleryButton.AnchorPoint = Vector2.new(1, 0)
+	galleryButton.Position = UDim2.new(1, -188, 0, 12)
+	galleryButton.Size = UDim2.new(0, 84, 0, 40)
+	galleryButton.TextSize = 12
+	galleryButton.Parent = gui
+
+	local muteButton = Style.makeButton("MuteButton", "SFX: ON")
+	muteButton.AnchorPoint = Vector2.new(1, 0)
+	muteButton.Position = UDim2.new(1, -98, 0, 12)
+	muteButton.Size = UDim2.new(0, 82, 0, 40)
+	muteButton.TextSize = 12
+	muteButton.Parent = gui
+	muteButton.Activated:Connect(function()
+		local nextMuted = not AudioController.isMuted()
+		AudioController.setMuted(nextMuted)
+		muteButton.Text = nextMuted and "SFX: OFF" or "SFX: ON"
+	end)
+
 	local speedButton = Style.makeButton("SpeedButton", "1x")
-	speedButton.AnchorPoint = Vector2.new(1, 0.5)
-	speedButton.Position = UDim2.new(1, -36, 0, 34)
-	speedButton.Size = UDim2.new(0, 80, 0, 28)
+	speedButton.AnchorPoint = Vector2.new(1, 0)
+	speedButton.Position = UDim2.new(1, -18, 0, 12)
+	speedButton.Size = UDim2.new(0, 72, 0, 40)
 	speedButton.Parent = gui
 
-	-- Lobby panel: faction + difficulty selection + Enter Building.
+	-- Wave Announcement Banner
+	local alertBanner = Instance.new("Frame")
+	alertBanner.Name = "AlertBanner"
+	alertBanner.AnchorPoint = Vector2.new(0.5, 0)
+	alertBanner.Position = UDim2.new(0.5, 0, 0, 64)
+	alertBanner.Size = UDim2.new(0, 380, 0, 36)
+	alertBanner.BackgroundColor3 = Style.Colors.Crimson
+	alertBanner.BackgroundTransparency = 0.12
+	alertBanner.BorderSizePixel = 0
+	alertBanner.Visible = false
+	alertBanner.Parent = gui
+	Style.applyFrameTheme(alertBanner, 8, 2, Style.Colors.BorderGold)
+
+	local alertText = Style.makeLabel("AlertText", "", 15, Style.Fonts.Heading)
+	alertText.Size = UDim2.new(1, -16, 1, 0)
+	alertText.Position = UDim2.new(0, 8, 0, 0)
+	alertText.TextXAlignment = Enum.TextXAlignment.Center
+	alertText.TextColor3 = Style.Colors.TextPrimary
+	alertText.Parent = alertBanner
+
+	local alertSeq = 0
+	local function showBanner(msg: string, isBoss: boolean?)
+		alertSeq += 1
+		local mySeq = alertSeq
+		alertBanner.BackgroundColor3 = isBoss and Color3.fromRGB(168, 22, 26) or Style.Colors.Panel
+		alertText.Text = msg
+		alertText.TextColor3 = isBoss and Style.Colors.Accent or Style.Colors.TextPrimary
+		alertBanner.Visible = true
+		task.delay(3.2, function()
+			if alertSeq == mySeq then
+				alertBanner.Visible = false
+			end
+		end)
+	end
+
+	-- War Council Lobby Panel
 	local lobbyPanel = Instance.new("Frame")
 	lobbyPanel.Name = "LobbyPanel"
-	lobbyPanel.AnchorPoint = Vector2.new(0.5, 0)
-	lobbyPanel.Position = UDim2.new(0.5, 0, 0.24, 0)
-	lobbyPanel.Size = UDim2.new(0, 520, 0, 190)
+	lobbyPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+	lobbyPanel.Position = UDim2.new(0.5, 0, 0.52, 0)
+	lobbyPanel.Size = UDim2.new(0, 580, 0, 344)
 	lobbyPanel.BackgroundColor3 = Style.Colors.Panel
 	lobbyPanel.BorderSizePixel = 0
 	lobbyPanel.Parent = gui
+	Style.applyFrameTheme(lobbyPanel, 12, 2.5, Style.Colors.BorderGold)
 
-	local lobbyTitle = Style.makeLabel("LobbyTitle", "Lobby — choose faction and difficulty", Style.FontSizes.Heading, Style.Fonts.Heading)
+	local lobbyTitle = Style.makeLabel("LobbyTitle", "WAR COUNCIL · RZECZPOSPOLITA COMMAND", 20, Style.Fonts.Title)
 	lobbyTitle.Size = UDim2.new(1, -32, 0, 30)
-	lobbyTitle.Position = UDim2.new(0, 16, 0, 8)
+	lobbyTitle.Position = UDim2.new(0, 16, 0, 12)
+	lobbyTitle.TextColor3 = Style.Colors.Accent
+	lobbyTitle.TextXAlignment = Enum.TextXAlignment.Center
 	lobbyTitle.Parent = lobbyPanel
 
-	local factionRow = Instance.new("Frame")
-	factionRow.Name = "FactionRow"
-	factionRow.Position = UDim2.new(0, 16, 0, 48)
-	factionRow.Size = UDim2.new(1, -32, 0, 36)
-	factionRow.BackgroundTransparency = 1
-	factionRow.Parent = lobbyPanel
+	local lobbySub = Style.makeLabel("LobbySub", "Choose battlefield, campaign difficulty, and mode to deploy.", 13)
+	lobbySub.Size = UDim2.new(1, -32, 0, 18)
+	lobbySub.Position = UDim2.new(0, 16, 0, 42)
+	lobbySub.TextColor3 = Style.Colors.TextMuted
+	lobbySub.TextXAlignment = Enum.TextXAlignment.Center
+	lobbySub.Parent = lobbyPanel
 
-	local factionLayout = Instance.new("UIListLayout")
-	factionLayout.FillDirection = Enum.FillDirection.Horizontal
-	factionLayout.Padding = UDim.new(0, 8)
-	factionLayout.Parent = factionRow
+	local mapHeader = Style.makeLabel("MapHeader", "CAMPAIGN BATTLEFIELD", 12, Style.Fonts.Heading)
+	mapHeader.Size = UDim2.new(1, -32, 0, 16)
+	mapHeader.Position = UDim2.new(0, 18, 0, 68)
+	mapHeader.TextColor3 = Style.Colors.Accent
+	mapHeader.Parent = lobbyPanel
+
+	local mapRow = Instance.new("Frame")
+	mapRow.Name = "MapRow"
+	mapRow.Position = UDim2.new(0, 18, 0, 88)
+	mapRow.Size = UDim2.new(1, -36, 0, 56)
+	mapRow.BackgroundTransparency = 1
+	mapRow.Parent = lobbyPanel
+	local mapLayout = Instance.new("UIListLayout")
+	mapLayout.FillDirection = Enum.FillDirection.Horizontal
+	mapLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	mapLayout.Padding = UDim.new(0, 10)
+	mapLayout.Parent = mapRow
+
+	local diffHeader = Style.makeLabel("DiffHeader", "DIFFICULTY", 12, Style.Fonts.Heading)
+	diffHeader.Size = UDim2.new(1, -32, 0, 16)
+	diffHeader.Position = UDim2.new(0, 18, 0, 154)
+	diffHeader.TextColor3 = Style.Colors.Accent
+	diffHeader.Parent = lobbyPanel
 
 	local difficultyRow = Instance.new("Frame")
 	difficultyRow.Name = "DifficultyRow"
-	difficultyRow.Position = UDim2.new(0, 16, 0, 96)
-	difficultyRow.Size = UDim2.new(1, -32, 0, 36)
+	difficultyRow.Position = UDim2.new(0, 18, 0, 174)
+	difficultyRow.Size = UDim2.new(1, -36, 0, 36)
 	difficultyRow.BackgroundTransparency = 1
 	difficultyRow.Parent = lobbyPanel
-
 	local difficultyLayout = Instance.new("UIListLayout")
 	difficultyLayout.FillDirection = Enum.FillDirection.Horizontal
-	difficultyLayout.Padding = UDim.new(0, 8)
+	difficultyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	difficultyLayout.Padding = UDim.new(0, 10)
 	difficultyLayout.Parent = difficultyRow
 
-	local enterBuildingButton = Style.makeButton("EnterBuildingButton", "Enter Building")
-	enterBuildingButton.Size = UDim2.new(1, -32, 0, 40)
-	enterBuildingButton.Position = UDim2.new(0, 16, 0, 142)
+	local modeHeader = Style.makeLabel("ModeHeader", "BATTLE MODE", 12, Style.Fonts.Heading)
+	modeHeader.Size = UDim2.new(1, -32, 0, 16)
+	modeHeader.Position = UDim2.new(0, 18, 0, 220)
+	modeHeader.TextColor3 = Style.Colors.Accent
+	modeHeader.Parent = lobbyPanel
+
+	local modeRow = Instance.new("Frame")
+	modeRow.Name = "ModeRow"
+	modeRow.Position = UDim2.new(0, 18, 0, 240)
+	modeRow.Size = UDim2.new(1, -36, 0, 36)
+	modeRow.BackgroundTransparency = 1
+	modeRow.Parent = lobbyPanel
+	local modeLayout = Instance.new("UIListLayout")
+	modeLayout.FillDirection = Enum.FillDirection.Horizontal
+	modeLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	modeLayout.Padding = UDim.new(0, 10)
+	modeLayout.Parent = modeRow
+
+	local enterBuildingButton = Style.makeButton("EnterBuildingButton", "DEPLOY ARMY TO BATTLEFIELD", true)
+	enterBuildingButton.Size = UDim2.new(1, -36, 0, 44)
+	enterBuildingButton.Position = UDim2.new(0, 18, 1, -56)
+	enterBuildingButton.TextSize = 16
 	enterBuildingButton.Parent = lobbyPanel
+	Style.applyFrameTheme(enterBuildingButton, 8, 2, Style.Colors.Accent)
 
-	-- Start Wave (Building only).
-	local startWaveButton = Style.makeButton("StartWaveButton", "Start Wave")
-	startWaveButton.AnchorPoint = Vector2.new(0.5, 1)
-	startWaveButton.Position = UDim2.new(0.5, 0, 1, -16)
-	startWaveButton.Size = UDim2.new(0, 220, 0, 44)
+	-- Start / Skip Wave (bottom-right corner)
+	local startWaveButton = Style.makeButton("StartWaveButton", "Start Wave", true)
+	startWaveButton.AnchorPoint = Vector2.new(1, 1)
+	startWaveButton.Position = UDim2.new(1, -18, 1, -16)
+	startWaveButton.Size = UDim2.new(0, 188, 0, 56)
+	startWaveButton.TextSize = 17
 	startWaveButton.Parent = gui
+	Style.applyFrameTheme(startWaveButton, 10, 2, Style.Colors.BorderGold)
 
-	-- Victory/Defeat overlay.
+	-- Victory / Defeat Overlay
 	local resultOverlay = Instance.new("Frame")
 	resultOverlay.Name = "ResultOverlay"
 	resultOverlay.Size = UDim2.new(1, 0, 1, 0)
 	resultOverlay.BackgroundColor3 = Style.Colors.Overlay
-	resultOverlay.BackgroundTransparency = 0.55
+	resultOverlay.BackgroundTransparency = 0.45
 	resultOverlay.Visible = false
 	resultOverlay.ZIndex = 10
 	resultOverlay.Parent = gui
 
-	local resultTitle = Style.makeLabel("ResultTitle", "Victory!", Style.FontSizes.Title, Style.Fonts.Title)
-	resultTitle.AnchorPoint = Vector2.new(0.5, 0.5)
-	resultTitle.Position = UDim2.new(0.5, 0, 0.38, 0)
-	resultTitle.Size = UDim2.new(0, 400, 0, 56)
+	local resultCard = Instance.new("Frame")
+	resultCard.Name = "ResultCard"
+	resultCard.AnchorPoint = Vector2.new(0.5, 0.5)
+	resultCard.Position = UDim2.new(0.5, 0, 0.5, 0)
+	resultCard.Size = UDim2.new(0, 420, 0, 210)
+	resultCard.BackgroundColor3 = Style.Colors.Panel
+	resultCard.ZIndex = 11
+	resultCard.Parent = resultOverlay
+	Style.applyFrameTheme(resultCard, 12, 2.5, Style.Colors.BorderGold)
+
+	local resultTitle = Style.makeLabel("ResultTitle", "VICTORY!", Style.FontSizes.Title, Style.Fonts.Title)
+	resultTitle.Size = UDim2.new(1, -24, 0, 46)
+	resultTitle.Position = UDim2.new(0, 12, 0, 18)
 	resultTitle.TextXAlignment = Enum.TextXAlignment.Center
-	resultTitle.ZIndex = 11
-	resultTitle.Parent = resultOverlay
+	resultTitle.TextColor3 = Style.Colors.Accent
+	resultTitle.ZIndex = 12
+	resultTitle.Parent = resultCard
 
-	local restartButton = Style.makeButton("RestartButton", "Restart")
-	restartButton.AnchorPoint = Vector2.new(0.5, 0.5)
-	restartButton.Position = UDim2.new(0.5, 0, 0.52, 0)
-	restartButton.Size = UDim2.new(0, 220, 0, 48)
-	restartButton.ZIndex = 11
-	restartButton.Parent = resultOverlay
+	local resultSummary = Style.makeLabel("ResultSummary", "", 15)
+	resultSummary.Size = UDim2.new(1, -32, 0, 44)
+	resultSummary.Position = UDim2.new(0, 16, 0, 74)
+	resultSummary.TextXAlignment = Enum.TextXAlignment.Center
+	resultSummary.TextWrapped = true
+	resultSummary.ZIndex = 12
+	resultSummary.Parent = resultCard
 
-	local factionButtons = {}
+	local restartButton = Style.makeButton("RestartButton", "RETURN TO WAR COUNCIL", true)
+	restartButton.AnchorPoint = Vector2.new(0.5, 1)
+	restartButton.Position = UDim2.new(0.5, 0, 1, -20)
+	restartButton.Size = UDim2.new(0, 260, 0, 44)
+	restartButton.ZIndex = 12
+	restartButton.Parent = resultCard
+
 	local difficultyButtons = {}
+	local modeButtons = {}
+	local mapButtons = {}
 
-	-- Declared before the buttons below because their Activated closures
-	-- call this function (Luau resolves locals lexically at declaration).
 	local function updateSelectionHighlights()
 		for difficultyId, button in pairs(difficultyButtons) do
 			if difficultyId == selectedDifficulty then
@@ -206,8 +355,17 @@ function HUD.start(snapshot)
 				button.TextColor3 = Style.Colors.TextPrimary
 			end
 		end
-		for factionId, button in pairs(factionButtons) do
-			if factionId == selectedFaction then
+		for modeId, button in pairs(modeButtons) do
+			if modeId == selectedMode then
+				button.BackgroundColor3 = Style.Colors.Accent
+				button.TextColor3 = Style.Colors.AccentText
+			else
+				button.BackgroundColor3 = Style.Colors.PanelAccent
+				button.TextColor3 = Style.Colors.TextPrimary
+			end
+		end
+		for mapId, button in pairs(mapButtons) do
+			if mapId == selectedMapId then
 				button.BackgroundColor3 = Style.Colors.Accent
 				button.TextColor3 = Style.Colors.AccentText
 			else
@@ -217,38 +375,71 @@ function HUD.start(snapshot)
 		end
 	end
 
-	-- Faction buttons: every playable faction in FactionsConfig.
-	for factionId, faction in pairs(FactionsConfig.Factions) do
-		if faction.playable then
-			local button = Style.makeButton("Faction_" .. factionId, faction.displayName)
-			button.Size = UDim2.new(0, 150, 0, 34)
-			button.Activated:Connect(function()
-				selectedFaction = factionId
-				updateSelectionHighlights()
-				RemoteClient.SelectFaction(factionId)
-			end)
-			button.Parent = factionRow
-			factionButtons[factionId] = button
+	local function rebuildDifficultyButtons()
+		for _, button in pairs(difficultyButtons) do
+			button:Destroy()
+		end
+		difficultyButtons = {}
+		local mapWaves = WavesConfig.Maps[selectedMapId] or WavesConfig.Maps[MapsConfig.defaultMapId]
+		if mapWaves ~= nil then
+			for index, difficultyId in ipairs({ "normal", "hard", "nightmare" }) do
+				local difficulty = mapWaves.difficulties[difficultyId]
+				if difficulty ~= nil then
+					local multStr = difficulty.hpMult ~= 1 and string.format(" (%.1fx)", difficulty.hpMult) or ""
+					local button = Style.makeButton("Difficulty_" .. difficultyId, difficulty.displayName .. multStr)
+					button.LayoutOrder = index
+					button.Size = UDim2.new(0, 174, 0, 36)
+					button.Activated:Connect(function()
+						selectedDifficulty = difficultyId
+						updateSelectionHighlights()
+						RemoteClient.SelectDifficulty(difficultyId)
+					end)
+					button.Parent = difficultyRow
+					difficultyButtons[difficultyId] = button
+				end
+			end
 		end
 	end
+	rebuildDifficultyButtons()
 
-	-- Difficulty buttons: WavesConfig difficulties for the default map.
-	local mapWaves = WavesConfig.Maps[MapsConfig.defaultMapId]
-	if mapWaves ~= nil then
-		for difficultyId, difficulty in pairs(mapWaves.difficulties) do
-			local button = Style.makeButton("Difficulty_" .. difficultyId, difficulty.displayName)
-			button.Size = UDim2.new(0, 120, 0, 34)
-			button.Activated:Connect(function()
-				selectedDifficulty = difficultyId
-				updateSelectionHighlights()
-				RemoteClient.SelectDifficulty(difficultyId)
-			end)
-			button.Parent = difficultyRow
-			difficultyButtons[difficultyId] = button
-		end
+	for index, entry in ipairs({
+		{ id = "story", label = "Story Campaign (10 Waves)" },
+		{ id = "endless", label = "Endless Siege" },
+	}) do
+		local button = Style.makeButton("Mode_" .. entry.id, entry.label)
+		button.LayoutOrder = index
+		button.Size = UDim2.new(0, 266, 0, 36)
+		button.Activated:Connect(function()
+			selectedMode = entry.id
+			updateSelectionHighlights()
+			RemoteClient.SelectMode(entry.id)
+		end)
+		button.Parent = modeRow
+		modeButtons[entry.id] = button
 	end
 
-	-- ---------- display updates (server data only) ----------
+	for index, entry in ipairs(FEATURED_MAPS) do
+		local map = MapsConfig.Maps[entry.id]
+		if map ~= nil then
+			local button = Style.makeButton("Map_" .. entry.id, map.displayName .. "\n" .. entry.sub)
+			button.LayoutOrder = index
+			button.Size = UDim2.new(0, 174, 0, 54)
+			button.TextSize = 13
+			button.TextWrapped = true
+			button.Activated:Connect(function()
+				selectedMapId = entry.id
+				if selectedDifficulty == nil then
+					selectedDifficulty = BalanceConfig.defaultDifficultyId
+				end
+				rebuildDifficultyButtons()
+				updateSelectionHighlights()
+				RemoteClient.SelectMap(entry.id)
+				CameraController.applyMap(entry.id)
+			end)
+			button.Parent = mapRow
+			mapButtons[entry.id] = button
+		end
+	end
 
 	local function updateManpower()
 		manpowerLabel.Text = "Manpower: " .. displayNumber(manpower)
@@ -267,68 +458,111 @@ function HUD.start(snapshot)
 	end
 
 	local function updateSpeed()
-		speedButton.Text = tostring(speed) .. "x"
-	end
-
-	local function updateDifficultyFaction()
-		difficultyLabel.Text = "Difficulty: " .. difficultyDisplayName(selectedDifficulty)
-		factionLabel.Text = "Faction: " .. factionDisplayName(selectedFaction)
-	end
-
-	local function showResult(result)
-		if result == "Victory" then
-			resultTitle.Text = "Victory!"
+		if speedVoteState.target ~= nil and speedVoteState.votes > 0 then
+			speedButton.Text = string.format("→ %dx (%d/%d)", speedVoteState.target, speedVoteState.votes, speedVoteState.required)
 		else
-			resultTitle.Text = "Defeat"
+			speedButton.Text = tostring(speed) .. "x"
 		end
-		resultOverlay.Visible = true
 	end
 
-	local function hideResult()
-		resultOverlay.Visible = false
+	local function updateTowers()
+		towersLabel.Text = "Towers: " .. tostring(myUnitCount) .. "/" .. tostring(BalanceConfig.maxUnitsPerPlayer)
 	end
 
-	local function updatePhaseLabel()
+	local function updateWaveButton()
+		if phase == "Building" then
+			startWaveButton.Visible = true
+			if waveVoteState.kind == "startWave" and waveVoteState.votes > 0 then
+				startWaveButton.Text = string.format("Start Wave (%d/%d)", waveVoteState.votes, waveVoteState.required)
+			else
+				startWaveButton.Text = "Start Wave " .. tostring(waveNumber + 1)
+			end
+		elseif phase == "Intermission" or (phase == "Defending" and (isEndless or waveNumber < totalWaves)) then
+			startWaveButton.Visible = true
+			if waveVoteState.kind == "skipWave" and waveVoteState.votes > 0 then
+				startWaveButton.Text = string.format("Next Wave (%d/%d)", waveVoteState.votes, waveVoteState.required)
+			elseif phase == "Intermission" then
+				startWaveButton.Text = "Call Wave " .. tostring(waveNumber + 1)
+			else
+				startWaveButton.Text = "Next Wave"
+			end
+		else
+			startWaveButton.Visible = false
+		end
+	end
+
+	local function updateLabels()
+		difficultyLabel.Text = difficultyDisplayName(selectedDifficulty, selectedMapId)
+		factionLabel.Text = factionDisplayName(selectedFaction)
+		mapLabel.Text = mapDisplayName(selectedMapId)
+	end
+
+	local function updatePhaseUI()
 		phaseLabel.Text = "Phase: " .. phase
-		lobbyPanel.Visible = phase == "Lobby"
-		startWaveButton.Visible = phase == "Building"
+		local showingGallery = CameraController.isInShowcase()
+		lobbyPanel.Visible = (phase == "Lobby") and not showingGallery
+		galleryButton.Text = showingGallery and "MAP [G]" or "UNITS [G]"
+		updateWaveButton()
 		if phase == "Victory" or phase == "Defeat" then
-			showResult(phase)
+			resultTitle.Text = phase == "Victory" and "VICTORY FOR THE COMMONWEALTH!" or "LINE BREACHED — DEFEAT"
+			resultTitle.TextColor3 = phase == "Victory" and Style.Colors.Accent or Style.Colors.Invalid
+			resultSummary.Text = string.format(
+				"Battlefield: %s  ·  Wave: %d  ·  Lives Remaining: %d",
+				mapDisplayName(selectedMapId),
+				waveNumber,
+				lives or 0
+			)
+			resultOverlay.Visible = true
 		else
-			hideResult()
+			resultOverlay.Visible = false
 		end
-	end
-
-	-- Difficulty/faction only arrive via GetGameState (no dedicated
-	-- broadcast in the contract), so re-read them on every phase change.
-	-- Restart zeroes both: nil snapshot values must clear the labels.
-	local function refreshDifficultyFactionFromServer()
-		local state = RemoteClient.GetGameState()
-		selectedDifficulty = state ~= nil and state.difficulty or nil
-		selectedFaction = state ~= nil and state.factionId or nil
-		updateDifficultyFaction()
-		updateSelectionHighlights()
 	end
 
 	-- ---------- actions ----------
 
+	local function toggleUnitGallery()
+		CameraController.toggleShowcase(selectedMapId)
+		updatePhaseUI()
+	end
+
+	galleryButton.Activated:Connect(toggleUnitGallery)
+
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then
+			return
+		end
+		if input.KeyCode == Enum.KeyCode.G then
+			toggleUnitGallery()
+		end
+	end)
+
 	speedButton.Activated:Connect(function()
-		local next = BalanceConfig.speedMultiplierTiers[1]
+		local nxt = BalanceConfig.speedMultiplierTiers[1]
 		for index, tier in ipairs(BalanceConfig.speedMultiplierTiers) do
 			if tier == speed then
-				next = BalanceConfig.speedMultiplierTiers[index + 1] or BalanceConfig.speedMultiplierTiers[1]
+				nxt = BalanceConfig.speedMultiplierTiers[index + 1] or BalanceConfig.speedMultiplierTiers[1]
 				break
 			end
 		end
-		RemoteClient.ToggleSpeed(next)
+		RemoteClient.ToggleSpeed(nxt)
 	end)
 
 	enterBuildingButton.Activated:Connect(function()
-		RemoteClient.EnterBuilding()
+		RemoteClient.SelectFaction(selectedFaction or "plc")
+		RemoteClient.SelectDifficulty(selectedDifficulty or BalanceConfig.defaultDifficultyId)
+		RemoteClient.SelectMode(selectedMode or "story")
+		RemoteClient.SelectMap(selectedMapId or MapsConfig.defaultMapId)
+		task.defer(function()
+			RemoteClient.EnterBuilding()
+		end)
 	end)
 
 	startWaveButton.Activated:Connect(function()
-		RemoteClient.StartWave()
+		if phase == "Building" then
+			RemoteClient.StartWave()
+		elseif phase == "Intermission" or phase == "Defending" then
+			RemoteClient.SkipWave()
+		end
 	end)
 
 	restartButton.Activated:Connect(function()
@@ -338,62 +572,154 @@ function HUD.start(snapshot)
 	-- ---------- server broadcasts ----------
 
 	RemoteClient.onPhaseChanged(function(payload)
+		local prevPhase = phase
 		phase = payload.phase or phase
-		if phase == "Lobby" then
-			-- Restart resync: rebuild every mirror label from the
-			-- authoritative snapshot (manpower/lives/wave are zeroed;
-			-- difficulty/faction cleared).
+		if prevPhase == "Lobby" and phase == "Building" then
 			local state = RemoteClient.GetGameState()
 			if state ~= nil then
-				manpower = state.manpower
-				lives = state.lives
-				waveNumber = state.waveNumber or 0
-				totalWaves = state.totalWaves or 0
-				isEndless = false
-				updateManpower()
-				updateLives()
+				selectedMapId = state.mapId or selectedMapId
+				selectedDifficulty = state.difficulty or selectedDifficulty
+				selectedMode = state.mode or selectedMode
+				totalWaves = state.totalWaves or totalWaves
 				updateWave()
+				updateLabels()
 			end
-			selectedDifficulty = state ~= nil and state.difficulty or nil
-			selectedFaction = state ~= nil and state.factionId or nil
-			updateDifficultyFaction()
+			CameraController.onDeployToMap(selectedMapId)
+		elseif phase == "Lobby" then
+			local state = RemoteClient.GetGameState()
+			if state ~= nil then
+				manpower = state.manpower or 0
+				lives = state.lives or 20
+				waveNumber = state.waveNumber or 0
+				totalWaves = state.totalWaves or 10
+				isEndless = false
+				myUnits = {}
+				myUnitCount = 0
+				selectedDifficulty = state.difficulty or BalanceConfig.defaultDifficultyId
+				selectedFaction = state.factionId or "plc"
+				selectedMode = state.mode or "story"
+				selectedMapId = state.mapId or MapsConfig.defaultMapId
+			end
+			rebuildDifficultyButtons()
+			updateManpower()
+			updateLives()
+			updateWave()
+			updateTowers()
+			updateLabels()
 			updateSelectionHighlights()
+			CameraController.applyMap(selectedMapId)
 		end
-		updatePhaseLabel()
-		refreshDifficultyFactionFromServer()
+		updatePhaseUI()
 	end)
+
 	RemoteClient.onWaveChanged(function(payload)
 		waveNumber = payload.waveNumber or waveNumber
 		totalWaves = payload.totalWaves or totalWaves
 		isEndless = payload.isEndless == true
 		updateWave()
+		updateWaveButton()
+		if waveNumber >= 9 then
+			showBanner("WARNING: ENEMY FIELD COMMANDER APPROACHING!", true)
+		elseif waveNumber > 0 then
+			showBanner(string.format("WAVE %d — STAND THE LINE!", waveNumber), false)
+		end
 	end)
+
 	RemoteClient.onEconomyChanged(function(payload)
 		manpower = payload.manpower
 		updateManpower()
 	end)
+
 	RemoteClient.onLivesChanged(function(payload)
 		lives = payload.lives
 		updateLives()
 	end)
+
 	RemoteClient.onSpeedChanged(function(payload)
 		speed = payload.multiplier or speed
+		speedVoteState = { target = nil, votes = 0, required = 1 }
 		updateSpeed()
 	end)
-	RemoteClient.onGameResult(function(payload)
-		showResult(payload.result or phase)
+
+	RemoteClient.onUnitPlaced(function(payload)
+		if myUserId ~= nil and payload.ownerId == myUserId and payload.unitInstanceId ~= nil and not myUnits[payload.unitInstanceId] then
+			myUnits[payload.unitInstanceId] = true
+			myUnitCount += 1
+			updateTowers()
+		end
 	end)
 
-	-- ---------- initial paint from boot snapshot ----------
+	RemoteClient.onUnitSold(function(payload)
+		if payload.unitInstanceId ~= nil and myUnits[payload.unitInstanceId] then
+			myUnits[payload.unitInstanceId] = nil
+			myUnitCount = math.max(0, myUnitCount - 1)
+			updateTowers()
+		end
+	end)
 
-	phaseLabel.Text = "Phase: " .. phase
+	RemoteClient.onVoteUpdated(function(payload)
+		if payload.kind == "speed" then
+			speedVoteState = {
+				target = payload.target,
+				votes = payload.votes or 0,
+				required = payload.required or 1,
+			}
+			updateSpeed()
+		elseif payload.kind == "startWave" or payload.kind == "skipWave" then
+			waveVoteState = {
+				kind = (payload.votes or 0) > 0 and payload.kind or nil,
+				votes = payload.votes or 0,
+				required = payload.required or 1,
+			}
+			updateWaveButton()
+		end
+	end)
+
+	RemoteClient.onGameResult(function(payload)
+		phase = payload.result or phase
+		updatePhaseUI()
+	end)
+
+	CameraController.onShowcaseChanged(function()
+		updatePhaseUI()
+	end)
+
+	externalSyncHandler = function(mapId: string, newPhase: string?, newTotalWaves: number?)
+		selectedMapId = mapId
+		if newPhase ~= nil then
+			phase = newPhase
+		end
+		if newTotalWaves ~= nil then
+			totalWaves = newTotalWaves
+		end
+		myUnits = {}
+		myUnitCount = 0
+		rebuildDifficultyButtons()
+		updateTowers()
+		updateWave()
+		updateLabels()
+		updateSelectionHighlights()
+		updatePhaseUI()
+	end
+
+	-- Initial paint
 	updateManpower()
 	updateLives()
 	updateWave()
+	updateTowers()
 	updateSpeed()
-	updateDifficultyFaction()
+	updateLabels()
 	updateSelectionHighlights()
-	updatePhaseLabel()
+	updatePhaseUI()
+	if phase == "Lobby" then
+		CameraController.applyMap(selectedMapId)
+	end
+end
+
+function HUD.syncExternalMap(mapId: string, newPhase: string?, newTotalWaves: number?)
+	if externalSyncHandler ~= nil then
+		externalSyncHandler(mapId, newPhase, newTotalWaves)
+	end
 end
 
 return HUD

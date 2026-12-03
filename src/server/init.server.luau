@@ -1,14 +1,8 @@
 --[[
 	init.server.luau — server boot (ServerScriptService/Server).
-	Boot order:
-	  1. load the 7 config modules + Config aggregate and validate the full
-	     schema (error() listing ALL failures — boot stops on bad config),
-	  2. createRemotes() in ReplicatedStorage,
-	  3. build the map (MapLoader),
-	  4. wire every service, connect remote handlers, start the GameLoop.
 ]]
 
-local Server = script.Parent
+local Server = script
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 
@@ -39,7 +33,9 @@ local WaveRunner = require(Server.WaveRunner)
 local UnitService = require(Server.UnitService)
 local Combat = require(Server.Combat)
 local TowerUpgradeService = require(Server.TowerUpgradeService)
+local UnlockService = require(Server.UnlockService)
 local RemoteHandlers = require(Server.RemoteHandlers)
+local DevService = require(Server.DevService)
 
 local services = {
 	configs = configs,
@@ -53,6 +49,7 @@ local services = {
 	unitService = UnitService,
 	combat = Combat,
 	towerUpgradeService = TowerUpgradeService,
+	unlockService = UnlockService,
 	remoteHandlers = RemoteHandlers,
 }
 
@@ -61,6 +58,7 @@ MapLoader.build()
 
 PlayerData.init(configs, services)
 EconomyService.init(configs, services)
+UnlockService.init(configs, services)
 EnemyService.init(configs, services)
 Combat.init(configs, services)
 UnitService.init(configs, services)
@@ -68,6 +66,6 @@ WaveRunner.init(configs, services)
 GameLoop.init(configs, services)
 
 RemoteHandlers.init(configs, services)
+DevService.init(configs, services)
 
 GameLoop.start()
-

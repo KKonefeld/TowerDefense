@@ -1,0 +1,260 @@
+[
+  {
+    "name": "SK_PLCBanner1605",
+    "file": "SK_PLCBanner1605.glb",
+    "animated": true,
+    "tris": 664,
+    "studs": [
+      4.43,
+      0.65,
+      10.64
+    ],
+    "kb": 81.1,
+    "materials": [
+      "M_DarkIron",
+      "M_DarkTimber",
+      "M_GoldTrim",
+      "M_RoyalCrimson",
+      "M_Horsehair",
+      "M_PLCWhite",
+      "M_PLCCrimson"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_SplitRailFence1605",
+    "file": "SM_SplitRailFence1605.glb",
+    "animated": false,
+    "tris": 256,
+    "studs": [
+      10.22,
+      0.95,
+      2.78
+    ],
+    "kb": 21.7,
+    "materials": [
+      "M_DarkTimber",
+      "M_DarkIron",
+      "M_WeatheredWood",
+      "M_OakWood",
+      "M_MossGreen"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_WattleHurdleFence1605",
+    "file": "SM_WattleHurdleFence1605.glb",
+    "animated": false,
+    "tris": 600,
+    "studs": [
+      8.07,
+      0.79,
+      2.45
+    ],
+    "kb": 37.3,
+    "materials": [
+      "M_DarkTimber",
+      "M_WickerHazel",
+      "M_OakWood",
+      "M_MossGreen"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_FieldStoneCairn1605",
+    "file": "SM_FieldStoneCairn1605.glb",
+    "animated": false,
+    "tris": 120,
+    "studs": [
+      4.49,
+      2.99,
+      1.56
+    ],
+    "kb": 14.9,
+    "materials": [
+      "M_StoneSlate",
+      "M_Cobble",
+      "M_MossGreen"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_RoadsideMilestone1605",
+    "file": "SM_RoadsideMilestone1605.glb",
+    "animated": false,
+    "tris": 112,
+    "studs": [
+      3.42,
+      2.38,
+      3.5
+    ],
+    "kb": 13.7,
+    "materials": [
+      "M_Cobble",
+      "M_StoneSlate",
+      "M_MossGreen",
+      "M_DarkTimber",
+      "M_OakWood",
+      "M_WeatheredWood"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_LivonianRyeField1605",
+    "file": "SM_LivonianRyeField1605.glb",
+    "animated": false,
+    "tris": 2220,
+    "studs": [
+      14.5,
+      12.44,
+      2.27
+    ],
+    "kb": 129.5,
+    "materials": [
+      "M_LivonianSoil",
+      "M_DarkTimber",
+      "M_ThatchStraw",
+      "M_AutumnGold",
+      "M_RopeHemp"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_HarvestHaystack1605",
+    "file": "SM_HarvestHaystack1605.glb",
+    "animated": false,
+    "tris": 372,
+    "studs": [
+      6.9,
+      6.57,
+      5.34
+    ],
+    "kb": 26.3,
+    "materials": [
+      "M_DarkTimber",
+      "M_OakWood",
+      "M_ThatchStraw",
+      "M_AutumnGold",
+      "M_RopeHemp"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_LivonianJuniperBush1605",
+    "file": "SM_LivonianJuniperBush1605.glb",
+    "animated": false,
+    "tris": 192,
+    "studs": [
+      3.91,
+      3.14,
+      2.48
+    ],
+    "kb": 20.9,
+    "materials": [
+      "M_StoneSlate",
+      "M_MossGreen",
+      "M_DarkWood",
+      "M_PineDark",
+      "M_PineGreen"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_AutumnBrackenShrub1605",
+    "file": "SM_AutumnBrackenShrub1605.glb",
+    "animated": false,
+    "tris": 172,
+    "studs": [
+      3.16,
+      2.79,
+      1.95
+    ],
+    "kb": 17.9,
+    "materials": [
+      "M_MossGreen",
+      "M_DarkWood",
+      "M_AutumnAmber",
+      "M_AutumnGold"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_KircholmStreamBridge1605",
+    "file": "SM_KircholmStreamBridge1605.glb",
+    "animated": false,
+    "tris": 960,
+    "studs": [
+      24.31,
+      9.43,
+      3.79
+    ],
+    "kb": 65.8,
+    "materials": [
+      "M_Cobble",
+      "M_StoneSlate",
+      "M_DarkTimber",
+      "M_WeatheredWood",
+      "M_OakWood",
+      "M_DarkIron"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_SwedishSupplyBarge1605",
+    "file": "SM_SwedishSupplyBarge1605.glb",
+    "animated": false,
+    "tris": 1080,
+    "studs": [
+      13.91,
+      20.46,
+      9.79
+    ],
+    "kb": 69.9,
+    "materials": [
+      "M_DarkTimber",
+      "M_OakWood",
+      "M_WeatheredWood",
+      "M_DarkIron",
+      "M_LinenSandbag",
+      "M_GoldTrim",
+      "M_SwedishBlue",
+      "M_SwedishYellow"
+    ],
+    "qa_pass": true,
+    "errors": []
+  },
+  {
+    "name": "SM_SwedishLandingSkiff1605",
+    "file": "SM_SwedishLandingSkiff1605.glb",
+    "animated": false,
+    "tris": 560,
+    "studs": [
+      9.28,
+      12.38,
+      6.39
+    ],
+    "kb": 39.8,
+    "materials": [
+      "M_DarkTimber",
+      "M_OakWood",
+      "M_WeatheredWood",
+      "M_RopeHemp",
+      "M_DarkIron",
+      "M_GoldTrim",
+      "M_SwedishBlue",
+      "M_SwedishYellow"
+    ],
+    "qa_pass": true,
+    "errors": []
+  }
+]
